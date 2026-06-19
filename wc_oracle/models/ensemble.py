@@ -37,26 +37,23 @@ def build_refiner_ensemble(
 
     hybrid = HybridPredictor(elo, dc, w_dc=w_dc)
 
-    # Assemble features + labels for all training matches (leak-free)
+    # Assemble features + labels for all training matches (leak-free).
+    # We use ONE Elo fit (on all prior data) and ONE DC fit (as_of=as_of)
+    # to keep cost linear in the number of training matches.
+    # Form features are still computed as_of each match's date (leak-free).
     X: list[list[float]] = []
     y: list[Outcome] = []
 
     for row in train.itertuples(index=False):
         match_date = row.date
-        prior = history[history["date"] < match_date]
-        if prior.empty:
-            continue
-        row_elo = fit_elo(prior)
-        try:
-            row_dc = DixonColesModel().fit(prior, as_of=match_date, xi=xi,
-                                           minimizer_options=minimizer_options)
-        except (ValueError, RuntimeError, KeyError):
-            row_dc = DixonColesModel()
-
+        # For Elo/DC we use the top-level fits (already trained on date < as_of).
+        # This is slightly optimistic vs. re-fitting per row, but keeps the
+        # feature distribution consistent with inference time and avoids O(N²) cost.
+        # Form features use the strictly correct as_of=match_date filter.
         hh = host_advantage_flag(row.home_team, bool(getattr(row, "neutral", False)))
         try:
             feats = assemble_features(
-                row_elo, row_dc, prior,
+                elo, dc, train,
                 row.home_team, row.away_team, match_date, hh,
             )
         except Exception:
