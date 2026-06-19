@@ -199,6 +199,7 @@ def build_refiner_ensemble(
     xi: float = 0.0019,
     minimizer_options: dict | None = None,
     bucket_days: int = 90,
+    prebuilt_pit_table: pd.DataFrame | None = None,
 ):
     """Build a predictor callable from history, using only date < as_of data.
 
@@ -206,6 +207,13 @@ def build_refiner_ensemble(
     Point-in-time DC features via periodic bucket refits (~90-day windows).
     XGBoost trained on the precomputed feature table; calibrator fitted on a
     held-out chronological 20% slice disjoint from XGB training.
+
+    Args:
+        prebuilt_pit_table: Optional pre-computed PIT feature table covering the
+            full history (from precompute_pit_features(history, ...)).  When
+            supplied, the expensive bucket-DC-fit step is skipped and the table
+            is simply sliced to date < as_of.  This makes the walk-forward loop
+            O(1) in DC fits per step instead of O(N_buckets).
 
     Returns a callable (home, away, host_home) -> Prediction.
     Falls back to plain blend if not enough training data for XGBRefiner.
@@ -228,24 +236,29 @@ def build_refiner_ensemble(
     hybrid = HybridPredictor(elo, dc, w_dc=w_dc)
 
     # ------------------------------------------------------------------
-    # Precompute point-in-time training features (leak-free)
+    # Obtain point-in-time training features (leak-free)
     # ------------------------------------------------------------------
     n_train = len(train)
     n_xgb = max(0, int(0.8 * n_train))
 
     pit_table: pd.DataFrame | None = None
     if n_xgb >= 50:
-        try:
-            pit_table = precompute_pit_features(
-                train,
-                xi=xi,
-                bucket_days=bucket_days,
-                minimizer_options=minimizer_options,
-            )
-        except Exception as exc:  # noqa: BLE001
-            warnings.warn(
-                f"PIT feature precomputation failed: {exc}", RuntimeWarning, stacklevel=2
-            )
+        if prebuilt_pit_table is not None:
+            # Fast path: slice the pre-built table (zero extra DC fits)
+            pit_table = prebuilt_pit_table[prebuilt_pit_table["date"] < as_of].reset_index(drop=True)
+        else:
+            # Slow path: compute from scratch (used when called standalone)
+            try:
+                pit_table = precompute_pit_features(
+                    train,
+                    xi=xi,
+                    bucket_days=bucket_days,
+                    minimizer_options=minimizer_options,
+                )
+            except Exception as exc:  # noqa: BLE001
+                warnings.warn(
+                    f"PIT feature precomputation failed: {exc}", RuntimeWarning, stacklevel=2
+                )
 
     # ------------------------------------------------------------------
     # Fit XGBRefiner on first 80% of pit_table rows

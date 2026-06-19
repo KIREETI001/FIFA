@@ -24,6 +24,24 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
     actuals: list[Outcome] = []
     rows: list[dict] = []
     dc_failures: int = 0
+
+    # For the refiner path: precompute the full PIT feature table ONCE over
+    # the entire history, then slice it inside each build_refiner_ensemble call.
+    # This reduces DC fits from O(test_dates * N_buckets) to O(N_buckets) total.
+    prebuilt_pit: "pd.DataFrame | None" = None
+    if model == "refiner":
+        from wc_oracle.models.ensemble import precompute_pit_features
+        try:
+            prebuilt_pit = precompute_pit_features(
+                history, xi=xi, bucket_days=bucket_days,
+                minimizer_options=minimizer_options,
+            )
+        except Exception as exc:  # noqa: BLE001
+            warnings.warn(
+                f"walk_forward: PIT precomputation failed, falling back to per-date: {exc}",
+                RuntimeWarning, stacklevel=2,
+            )
+
     for d in sorted(test_set["date"].unique()):
         train = history[history["date"] < d]
         if train.empty:
@@ -32,7 +50,7 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
             from wc_oracle.models.ensemble import build_refiner_ensemble
             _ensemble = build_refiner_ensemble(
                 history, d, w_dc=w_dc, xi=xi, minimizer_options=minimizer_options,
-                bucket_days=bucket_days,
+                bucket_days=bucket_days, prebuilt_pit_table=prebuilt_pit,
             )
             _predict = _ensemble
         else:
