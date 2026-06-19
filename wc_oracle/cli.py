@@ -40,7 +40,9 @@ def cmd_backtest_from_df(df: pd.DataFrame, test_set: pd.DataFrame) -> dict:
 def cmd_backtest(cache_dir: str = "data/raw") -> dict:
     df = _load_all(cache_dir)
     test = wc2026_matches(df)
-    cmp = compare_models(df, test, minimizer_options=_FIT_OPTS)
+    # bucket_days=365: one DC refit per year inside precompute_pit_features,
+    # keeping the refiner walk-forward fast while remaining leak-free.
+    cmp = compare_models(df, test, minimizer_options=_FIT_OPTS, bucket_days=365)
     blend_s = cmp["blend"]["summary"]
     ref_s = cmp["refiner"]["summary"]
     base_s = baseline_uniform(test)["summary"]

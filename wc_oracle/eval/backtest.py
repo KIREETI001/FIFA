@@ -18,7 +18,7 @@ def _ensure_outcome(df: pd.DataFrame) -> pd.DataFrame:
 
 def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float = 0.6,
                  xi: float = 0.0019, minimizer_options: dict | None = None,
-                 model: str = "blend") -> dict:
+                 model: str = "blend", bucket_days: int = 90) -> dict:
     test_set = _ensure_outcome(test_set)
     preds: list[Prediction] = []
     actuals: list[Outcome] = []
@@ -31,7 +31,8 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
         if model == "refiner":
             from wc_oracle.models.ensemble import build_refiner_ensemble
             _ensemble = build_refiner_ensemble(
-                history, d, w_dc=w_dc, xi=xi, minimizer_options=minimizer_options
+                history, d, w_dc=w_dc, xi=xi, minimizer_options=minimizer_options,
+                bucket_days=bucket_days,
             )
             _predict = _ensemble
         else:
