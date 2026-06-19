@@ -8,7 +8,7 @@ from wc_oracle.data.worldcup import wc2026_matches, host_advantage_flag
 from wc_oracle.ratings.elo import fit_elo
 from wc_oracle.models.dixon_coles import DixonColesModel
 from wc_oracle.models.blend import HybridPredictor
-from wc_oracle.eval.backtest import walk_forward, baseline_uniform
+from wc_oracle.eval.backtest import walk_forward, baseline_uniform, compare_models
 from wc_oracle.types import Prediction
 
 # _FIT_OPTS is kept for the backtest walk-forward where many DC fits are
@@ -40,14 +40,19 @@ def cmd_backtest_from_df(df: pd.DataFrame, test_set: pd.DataFrame) -> dict:
 def cmd_backtest(cache_dir: str = "data/raw") -> dict:
     df = _load_all(cache_dir)
     test = wc2026_matches(df)
-    res = walk_forward(df, test, minimizer_options=_FIT_OPTS)
-    s, b = res["summary"], baseline_uniform(test)["summary"]
-    dc_failures = res.get("dc_failures", 0)
-    print(f"WC2026 backtest on {s['n']} played matches")
-    print(f"  Engine   RPS={s['rps']:.4f}  Brier={s['brier']:.4f}  Acc={s['accuracy']:.3f}")
-    print(f"  Baseline RPS={b['rps']:.4f}  Brier={b['brier']:.4f}  Acc={b['accuracy']:.3f}")
+    cmp = compare_models(df, test, minimizer_options=_FIT_OPTS)
+    blend_s = cmp["blend"]["summary"]
+    ref_s = cmp["refiner"]["summary"]
+    base_s = baseline_uniform(test)["summary"]
+    dc_failures = cmp["blend"].get("dc_failures", 0)
+    n = blend_s["n"]
+    print(f"WC2026 backtest on {n} played matches")
+    print(f"  Blend    RPS={blend_s['rps']:.4f}  Brier={blend_s['brier']:.4f}  Acc={blend_s['accuracy']:.3f}")
+    print(f"  Refiner  RPS={ref_s['rps']:.4f}  Brier={ref_s['brier']:.4f}  Acc={ref_s['accuracy']:.3f}")
+    print(f"  Baseline RPS={base_s['rps']:.4f}  Brier={base_s['brier']:.4f}  Acc={base_s['accuracy']:.3f}")
     print(f"  DC fit failures (fell back to Elo-only): {dc_failures}")
-    return res
+    print(f"  Winner: {cmp['winner']} (lower RPS wins)")
+    return cmp
 
 def cmd_predict(home: str, away: str, cache_dir: str = "data/raw") -> Prediction:
     pred = cmd_predict_from_df(_load_all(cache_dir), home, away)
