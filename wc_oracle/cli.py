@@ -1,0 +1,54 @@
+from __future__ import annotations
+import sys
+import pandas as pd
+from wc_oracle.data.sources import fetch_international_results
+from wc_oracle.data.loader import load_matches
+from wc_oracle.data.worldcup import wc2026_matches, host_advantage_flag
+from wc_oracle.ratings.elo import fit_elo
+from wc_oracle.models.dixon_coles import DixonColesModel
+from wc_oracle.models.blend import HybridPredictor
+from wc_oracle.eval.backtest import walk_forward, baseline_uniform
+from wc_oracle.types import Prediction
+
+def _load_all(cache_dir: str) -> pd.DataFrame:
+    return load_matches(fetch_international_results(cache_dir))
+
+def cmd_predict_from_df(df: pd.DataFrame, home: str, away: str) -> Prediction:
+    elo = fit_elo(df)
+    as_of = max(df["date"])
+    try:
+        dc = DixonColesModel().fit(df, as_of=as_of)
+    except Exception:
+        dc = DixonColesModel()
+    return HybridPredictor(elo, dc).predict(home, away, host_home=host_advantage_flag(home, False))
+
+def cmd_backtest_from_df(df: pd.DataFrame, test_set: pd.DataFrame) -> dict:
+    return walk_forward(df, test_set)
+
+def cmd_backtest(cache_dir: str = "data/raw") -> dict:
+    df = _load_all(cache_dir)
+    test = wc2026_matches(df)
+    res = walk_forward(df, test)
+    s, b = res["summary"], baseline_uniform(test)["summary"]
+    print(f"WC2026 backtest on {s['n']} played matches")
+    print(f"  Engine   RPS={s['rps']:.4f}  Brier={s['brier']:.4f}  Acc={s['accuracy']:.3f}")
+    print(f"  Baseline RPS={b['rps']:.4f}  Brier={b['brier']:.4f}  Acc={b['accuracy']:.3f}")
+    return res
+
+def cmd_predict(home: str, away: str, cache_dir: str = "data/raw") -> Prediction:
+    pred = cmd_predict_from_df(_load_all(cache_dir), home, away)
+    print(f"{home} vs {away}: H={pred.p_home:.1%}  D={pred.p_draw:.1%}  A={pred.p_away:.1%}")
+    return pred
+
+def main(argv: list[str] | None = None) -> int:
+    argv = argv if argv is not None else sys.argv[1:]
+    if not argv:
+        print("usage: python -m wc_oracle.cli [backtest | predict HOME AWAY]"); return 1
+    if argv[0] == "backtest":
+        cmd_backtest(); return 0
+    if argv[0] == "predict" and len(argv) >= 3:
+        cmd_predict(argv[1], argv[2]); return 0
+    print("unknown command"); return 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
