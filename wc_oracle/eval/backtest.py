@@ -1,0 +1,49 @@
+from __future__ import annotations
+import pandas as pd
+from wc_oracle.types import Prediction, Outcome, outcome_from_goals
+from wc_oracle.ratings.elo import fit_elo
+from wc_oracle.models.dixon_coles import DixonColesModel
+from wc_oracle.models.blend import HybridPredictor
+from wc_oracle.data.worldcup import host_advantage_flag
+from wc_oracle.eval.metrics import summarize, rps
+
+def _ensure_outcome(df: pd.DataFrame) -> pd.DataFrame:
+    if "outcome" in df.columns:
+        return df
+    df = df.copy()
+    df["outcome"] = [outcome_from_goals(int(h), int(a))
+                     for h, a in zip(df["home_score"], df["away_score"])]
+    return df
+
+def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float = 0.6, xi: float = 0.0019) -> dict:
+    test_set = _ensure_outcome(test_set)
+    preds: list[Prediction] = []
+    actuals: list[Outcome] = []
+    rows: list[dict] = []
+    for d in sorted(test_set["date"].unique()):
+        train = history[history["date"] < d]
+        if train.empty:
+            continue
+        elo = fit_elo(train)
+        try:
+            dc = DixonColesModel().fit(history, as_of=d, xi=xi)
+        except Exception:
+            dc = DixonColesModel()
+        hp = HybridPredictor(elo, dc, w_dc=w_dc)
+        for row in test_set[test_set["date"] == d].itertuples(index=False):
+            host_home = host_advantage_flag(row.home_team, bool(getattr(row, "neutral", False)))
+            pred = hp.predict(row.home_team, row.away_team, host_home=host_home)
+            actual: Outcome = row.outcome
+            preds.append(pred); actuals.append(actual)
+            rows.append({
+                "date": d, "home": row.home_team, "away": row.away_team,
+                "p_home": pred.p_home, "p_draw": pred.p_draw, "p_away": pred.p_away,
+                "predicted": pred.argmax(), "actual": actual, "rps": rps(pred, actual),
+            })
+    return {"summary": summarize(preds, actuals), "rows": rows}
+
+def baseline_uniform(test_set: pd.DataFrame) -> dict:
+    base = Prediction(0.46, 0.27, 0.27)
+    test_set = _ensure_outcome(test_set)
+    actuals = list(test_set["outcome"])
+    return {"summary": summarize([base] * len(actuals), actuals), "rows": []}
