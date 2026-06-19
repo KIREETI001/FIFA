@@ -1,0 +1,806 @@
+{
+  "matches": [
+    {
+      "match_id": "2026-06-11_mexico_vs_south-africa",
+      "stage": "group",
+      "match_date": "2026-06-11",
+      "home_team": "Mexico",
+      "away_team": "South Africa",
+      "status": "finished",
+      "home_goals": 2,
+      "away_goals": 0,
+      "neutral": false
+    },
+    {
+      "match_id": "2026-06-11_south-korea_vs_czech-republic",
+      "stage": "group",
+      "match_date": "2026-06-11",
+      "home_team": "South Korea",
+      "away_team": "Czech Republic",
+      "status": "finished",
+      "home_goals": 2,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-12_canada_vs_bosnia-and-herzegovina",
+      "stage": "group",
+      "match_date": "2026-06-12",
+      "home_team": "Canada",
+      "away_team": "Bosnia and Herzegovina",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": false
+    },
+    {
+      "match_id": "2026-06-12_united-states_vs_paraguay",
+      "stage": "group",
+      "match_date": "2026-06-12",
+      "home_team": "United States",
+      "away_team": "Paraguay",
+      "status": "finished",
+      "home_goals": 4,
+      "away_goals": 1,
+      "neutral": false
+    },
+    {
+      "match_id": "2026-06-13_qatar_vs_switzerland",
+      "stage": "group",
+      "match_date": "2026-06-13",
+      "home_team": "Qatar",
+      "away_team": "Switzerland",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-13_brazil_vs_morocco",
+      "stage": "group",
+      "match_date": "2026-06-13",
+      "home_team": "Brazil",
+      "away_team": "Morocco",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-13_haiti_vs_scotland",
+      "stage": "group",
+      "match_date": "2026-06-13",
+      "home_team": "Haiti",
+      "away_team": "Scotland",
+      "status": "finished",
+      "home_goals": 0,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-13_australia_vs_turkey",
+      "stage": "group",
+      "match_date": "2026-06-13",
+      "home_team": "Australia",
+      "away_team": "Turkey",
+      "status": "finished",
+      "home_goals": 2,
+      "away_goals": 0,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-14_sweden_vs_tunisia",
+      "stage": "group",
+      "match_date": "2026-06-14",
+      "home_team": "Sweden",
+      "away_team": "Tunisia",
+      "status": "finished",
+      "home_goals": 5,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-14_germany_vs_cura-ao",
+      "stage": "group",
+      "match_date": "2026-06-14",
+      "home_team": "Germany",
+      "away_team": "Cura\u00e7ao",
+      "status": "finished",
+      "home_goals": 7,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-14_ivory-coast_vs_ecuador",
+      "stage": "group",
+      "match_date": "2026-06-14",
+      "home_team": "Ivory Coast",
+      "away_team": "Ecuador",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 0,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-14_netherlands_vs_japan",
+      "stage": "group",
+      "match_date": "2026-06-14",
+      "home_team": "Netherlands",
+      "away_team": "Japan",
+      "status": "finished",
+      "home_goals": 2,
+      "away_goals": 2,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-15_iran_vs_new-zealand",
+      "stage": "group",
+      "match_date": "2026-06-15",
+      "home_team": "Iran",
+      "away_team": "New Zealand",
+      "status": "finished",
+      "home_goals": 2,
+      "away_goals": 2,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-15_belgium_vs_egypt",
+      "stage": "group",
+      "match_date": "2026-06-15",
+      "home_team": "Belgium",
+      "away_team": "Egypt",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-15_saudi-arabia_vs_uruguay",
+      "stage": "group",
+      "match_date": "2026-06-15",
+      "home_team": "Saudi Arabia",
+      "away_team": "Uruguay",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-15_spain_vs_cape-verde",
+      "stage": "group",
+      "match_date": "2026-06-15",
+      "home_team": "Spain",
+      "away_team": "Cape Verde",
+      "status": "finished",
+      "home_goals": 0,
+      "away_goals": 0,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-16_argentina_vs_algeria",
+      "stage": "group",
+      "match_date": "2026-06-16",
+      "home_team": "Argentina",
+      "away_team": "Algeria",
+      "status": "finished",
+      "home_goals": 3,
+      "away_goals": 0,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-16_austria_vs_jordan",
+      "stage": "group",
+      "match_date": "2026-06-16",
+      "home_team": "Austria",
+      "away_team": "Jordan",
+      "status": "finished",
+      "home_goals": 3,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-16_france_vs_senegal",
+      "stage": "group",
+      "match_date": "2026-06-16",
+      "home_team": "France",
+      "away_team": "Senegal",
+      "status": "finished",
+      "home_goals": 3,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-16_iraq_vs_norway",
+      "stage": "group",
+      "match_date": "2026-06-16",
+      "home_team": "Iraq",
+      "away_team": "Norway",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 4,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-17_england_vs_croatia",
+      "stage": "group",
+      "match_date": "2026-06-17",
+      "home_team": "England",
+      "away_team": "Croatia",
+      "status": "finished",
+      "home_goals": 4,
+      "away_goals": 2,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-17_ghana_vs_panama",
+      "stage": "group",
+      "match_date": "2026-06-17",
+      "home_team": "Ghana",
+      "away_team": "Panama",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 0,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-17_portugal_vs_dr-congo",
+      "stage": "group",
+      "match_date": "2026-06-17",
+      "home_team": "Portugal",
+      "away_team": "DR Congo",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-17_uzbekistan_vs_colombia",
+      "stage": "group",
+      "match_date": "2026-06-17",
+      "home_team": "Uzbekistan",
+      "away_team": "Colombia",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 3,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-18_mexico_vs_south-korea",
+      "stage": "group",
+      "match_date": "2026-06-18",
+      "home_team": "Mexico",
+      "away_team": "South Korea",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 0,
+      "neutral": false
+    },
+    {
+      "match_id": "2026-06-18_switzerland_vs_bosnia-and-herzegovina",
+      "stage": "group",
+      "match_date": "2026-06-18",
+      "home_team": "Switzerland",
+      "away_team": "Bosnia and Herzegovina",
+      "status": "finished",
+      "home_goals": 4,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-18_czech-republic_vs_south-africa",
+      "stage": "group",
+      "match_date": "2026-06-18",
+      "home_team": "Czech Republic",
+      "away_team": "South Africa",
+      "status": "finished",
+      "home_goals": 1,
+      "away_goals": 1,
+      "neutral": true
+    },
+    {
+      "match_id": "2026-06-18_canada_vs_qatar",
+      "stage": "group",
+      "match_date": "2026-06-18",
+      "home_team": "Canada",
+      "away_team": "Qatar",
+      "status": "finished",
+      "home_goals": 6,
+      "away_goals": 0,
+      "neutral": false
+    }
+  ],
+  "predictions": [
+    {
+      "match_id": "2026-06-11_mexico_vs_south-africa",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.6471,
+      "p_draw": 0.2565,
+      "p_away": 0.0965,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-11_south-korea_vs_czech-republic",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.434,
+      "p_draw": 0.268,
+      "p_away": 0.298,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-12_canada_vs_bosnia-and-herzegovina",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5994,
+      "p_draw": 0.2725,
+      "p_away": 0.1281,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-12_united-states_vs_paraguay",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.3403,
+      "p_draw": 0.2779,
+      "p_away": 0.3819,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-13_qatar_vs_switzerland",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.0531,
+      "p_draw": 0.1558,
+      "p_away": 0.7911,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-13_brazil_vs_morocco",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.3904,
+      "p_draw": 0.3005,
+      "p_away": 0.3091,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-13_haiti_vs_scotland",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.1526,
+      "p_draw": 0.224,
+      "p_away": 0.6234,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-13_australia_vs_turkey",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.3423,
+      "p_draw": 0.2797,
+      "p_away": 0.378,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-14_sweden_vs_tunisia",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.4983,
+      "p_draw": 0.2537,
+      "p_away": 0.248,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-14_germany_vs_cura-ao",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.8564,
+      "p_draw": 0.1196,
+      "p_away": 0.024,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-14_ivory-coast_vs_ecuador",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.2097,
+      "p_draw": 0.3596,
+      "p_away": 0.4307,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-14_netherlands_vs_japan",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.3899,
+      "p_draw": 0.2858,
+      "p_away": 0.3243,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-15_iran_vs_new-zealand",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.6023,
+      "p_draw": 0.2526,
+      "p_away": 0.145,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-15_belgium_vs_egypt",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5785,
+      "p_draw": 0.2576,
+      "p_away": 0.1639,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-15_saudi-arabia_vs_uruguay",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.147,
+      "p_draw": 0.3048,
+      "p_away": 0.5482,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-15_spain_vs_cape-verde",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.8426,
+      "p_draw": 0.1392,
+      "p_away": 0.0181,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-16_argentina_vs_algeria",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.6152,
+      "p_draw": 0.2685,
+      "p_away": 0.1163,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-16_austria_vs_jordan",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.6586,
+      "p_draw": 0.2016,
+      "p_away": 0.1398,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-16_france_vs_senegal",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5843,
+      "p_draw": 0.2534,
+      "p_away": 0.1623,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-16_iraq_vs_norway",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.1132,
+      "p_draw": 0.232,
+      "p_away": 0.6548,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-17_england_vs_croatia",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5331,
+      "p_draw": 0.2729,
+      "p_away": 0.1939,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-17_ghana_vs_panama",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.3531,
+      "p_draw": 0.2673,
+      "p_away": 0.3796,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-17_portugal_vs_dr-congo",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.6319,
+      "p_draw": 0.2611,
+      "p_away": 0.1071,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-17_uzbekistan_vs_colombia",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.1619,
+      "p_draw": 0.2679,
+      "p_away": 0.5703,
+      "predicted_outcome": "A"
+    },
+    {
+      "match_id": "2026-06-18_mexico_vs_south-korea",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5204,
+      "p_draw": 0.28,
+      "p_away": 0.1996,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-18_switzerland_vs_bosnia-and-herzegovina",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.718,
+      "p_draw": 0.1976,
+      "p_away": 0.0844,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-18_czech-republic_vs_south-africa",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.5578,
+      "p_draw": 0.2519,
+      "p_away": 0.1903,
+      "predicted_outcome": "H"
+    },
+    {
+      "match_id": "2026-06-18_canada_vs_qatar",
+      "model_version": "frozen_blend_v1",
+      "run_date": "2026-06-11",
+      "p_home": 0.7517,
+      "p_draw": 0.1885,
+      "p_away": 0.0598,
+      "predicted_outcome": "H"
+    }
+  ],
+  "results": [
+    {
+      "match_id": "2026-06-11_mexico_vs_south-africa",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0669,
+      "brier": 0.1997,
+      "log_loss": 0.4353
+    },
+    {
+      "match_id": "2026-06-11_south-korea_vs_czech-republic",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.2046,
+      "brier": 0.4811,
+      "log_loss": 0.8348
+    },
+    {
+      "match_id": "2026-06-12_canada_vs_bosnia-and-herzegovina",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1878,
+      "brier": 0.9049,
+      "log_loss": 1.3001
+    },
+    {
+      "match_id": "2026-06-12_united-states_vs_paraguay",
+      "actual_outcome": "H",
+      "correct": false,
+      "rps": 0.2905,
+      "brier": 0.6583,
+      "log_loss": 1.0781
+    },
+    {
+      "match_id": "2026-06-13_qatar_vs_switzerland",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.3143,
+      "brier": 1.3412,
+      "log_loss": 1.8589
+    },
+    {
+      "match_id": "2026-06-13_brazil_vs_morocco",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.124,
+      "brier": 0.7373,
+      "log_loss": 1.2024
+    },
+    {
+      "match_id": "2026-06-13_haiti_vs_scotland",
+      "actual_outcome": "A",
+      "correct": true,
+      "rps": 0.0825,
+      "brier": 0.2153,
+      "log_loss": 0.4725
+    },
+    {
+      "match_id": "2026-06-13_australia_vs_turkey",
+      "actual_outcome": "H",
+      "correct": false,
+      "rps": 0.2877,
+      "brier": 0.6537,
+      "log_loss": 1.0721
+    },
+    {
+      "match_id": "2026-06-14_sweden_vs_tunisia",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.1566,
+      "brier": 0.3775,
+      "log_loss": 0.6965
+    },
+    {
+      "match_id": "2026-06-14_germany_vs_cura-ao",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0106,
+      "brier": 0.0355,
+      "log_loss": 0.155
+    },
+    {
+      "match_id": "2026-06-14_ivory-coast_vs_ecuador",
+      "actual_outcome": "H",
+      "correct": false,
+      "rps": 0.405,
+      "brier": 0.9393,
+      "log_loss": 1.562
+    },
+    {
+      "match_id": "2026-06-14_netherlands_vs_japan",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1286,
+      "brier": 0.7673,
+      "log_loss": 1.2525
+    },
+    {
+      "match_id": "2026-06-15_iran_vs_new-zealand",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1919,
+      "brier": 0.9424,
+      "log_loss": 1.3758
+    },
+    {
+      "match_id": "2026-06-15_belgium_vs_egypt",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1807,
+      "brier": 0.9126,
+      "log_loss": 1.3562
+    },
+    {
+      "match_id": "2026-06-15_saudi-arabia_vs_uruguay",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1611,
+      "brier": 0.8055,
+      "log_loss": 1.1882
+    },
+    {
+      "match_id": "2026-06-15_spain_vs_cape-verde",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.3552,
+      "brier": 1.4513,
+      "log_loss": 1.9716
+    },
+    {
+      "match_id": "2026-06-16_argentina_vs_algeria",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0808,
+      "brier": 0.2337,
+      "log_loss": 0.4858
+    },
+    {
+      "match_id": "2026-06-16_austria_vs_jordan",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.068,
+      "brier": 0.1767,
+      "log_loss": 0.4176
+    },
+    {
+      "match_id": "2026-06-16_france_vs_senegal",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0996,
+      "brier": 0.2634,
+      "log_loss": 0.5374
+    },
+    {
+      "match_id": "2026-06-16_iraq_vs_norway",
+      "actual_outcome": "A",
+      "correct": true,
+      "rps": 0.066,
+      "brier": 0.1858,
+      "log_loss": 0.4234
+    },
+    {
+      "match_id": "2026-06-17_england_vs_croatia",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.1278,
+      "brier": 0.3301,
+      "log_loss": 0.629
+    },
+    {
+      "match_id": "2026-06-17_ghana_vs_panama",
+      "actual_outcome": "H",
+      "correct": false,
+      "rps": 0.2813,
+      "brier": 0.6341,
+      "log_loss": 1.0411
+    },
+    {
+      "match_id": "2026-06-17_portugal_vs_dr-congo",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.2054,
+      "brier": 0.9568,
+      "log_loss": 1.343
+    },
+    {
+      "match_id": "2026-06-17_uzbekistan_vs_colombia",
+      "actual_outcome": "A",
+      "correct": true,
+      "rps": 0.1054,
+      "brier": 0.2826,
+      "log_loss": 0.5616
+    },
+    {
+      "match_id": "2026-06-18_mexico_vs_south-korea",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.1349,
+      "brier": 0.3482,
+      "log_loss": 0.6531
+    },
+    {
+      "match_id": "2026-06-18_switzerland_vs_bosnia-and-herzegovina",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0433,
+      "brier": 0.1257,
+      "log_loss": 0.3312
+    },
+    {
+      "match_id": "2026-06-18_czech-republic_vs_south-africa",
+      "actual_outcome": "D",
+      "correct": false,
+      "rps": 0.1737,
+      "brier": 0.907,
+      "log_loss": 1.3788
+    },
+    {
+      "match_id": "2026-06-18_canada_vs_qatar",
+      "actual_outcome": "H",
+      "correct": true,
+      "rps": 0.0326,
+      "brier": 0.1008,
+      "log_loss": 0.2854
+    }
+  ],
+  "summary": {
+    "rps": 0.16310704609144758,
+    "brier": 0.570269121099165,
+    "log_loss": 0.9249748831004982,
+    "accuracy": 0.5,
+    "n": 28
+  },
+  "baseline": {
+    "rps": 0.18832142857142858,
+    "brier": 0.6138285714285713,
+    "log_loss": 1.0239023215097804,
+    "accuracy": 0.5357142857142857,
+    "n": 28
+  }
+}

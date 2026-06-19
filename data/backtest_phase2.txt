@@ -1,0 +1,42 @@
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
+C:\Users\Kiree\Desktop\Projects\Personal\FIFA analyzer\wc_oracle\models\ensemble.py:79: RuntimeWarning: penaltyblog fit/predict failed (goal_matrix contains negative probabilities); using custom MLE fallback.
+  dc = DixonColesModel().fit(
