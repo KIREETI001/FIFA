@@ -10,6 +10,10 @@ from wc_oracle.models.blend import HybridPredictor
 from wc_oracle.eval.backtest import walk_forward, baseline_uniform
 from wc_oracle.types import Prediction
 
+# Bounds the L-BFGS-B optimiser so live full-history fits (~300+ teams)
+# complete in seconds rather than minutes; unit tests use full convergence.
+_FIT_OPTS = {"maxiter": 60, "maxfun": 6000}
+
 def _load_all(cache_dir: str) -> pd.DataFrame:
     return load_matches(fetch_international_results(cache_dir))
 
@@ -17,7 +21,7 @@ def cmd_predict_from_df(df: pd.DataFrame, home: str, away: str) -> Prediction:
     elo = fit_elo(df)
     as_of = max(df["date"])
     try:
-        dc = DixonColesModel().fit(df, as_of=as_of)
+        dc = DixonColesModel().fit(df, as_of=as_of, minimizer_options=_FIT_OPTS)
     except Exception:
         dc = DixonColesModel()
     return HybridPredictor(elo, dc).predict(home, away, host_home=host_advantage_flag(home, False))
@@ -28,7 +32,7 @@ def cmd_backtest_from_df(df: pd.DataFrame, test_set: pd.DataFrame) -> dict:
 def cmd_backtest(cache_dir: str = "data/raw") -> dict:
     df = _load_all(cache_dir)
     test = wc2026_matches(df)
-    res = walk_forward(df, test)
+    res = walk_forward(df, test, minimizer_options=_FIT_OPTS)
     s, b = res["summary"], baseline_uniform(test)["summary"]
     print(f"WC2026 backtest on {s['n']} played matches")
     print(f"  Engine   RPS={s['rps']:.4f}  Brier={s['brier']:.4f}  Acc={s['accuracy']:.3f}")

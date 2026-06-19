@@ -66,7 +66,8 @@ class DixonColesModel:
         self.home_adv: float = 0.0
         self.rho: float = 0.0
 
-    def fit(self, df: pd.DataFrame, as_of: date, xi: float = 0.0019) -> "DixonColesModel":
+    def fit(self, df: pd.DataFrame, as_of: date, xi: float = 0.0019,
+            minimizer_options: dict | None = None) -> "DixonColesModel":
         train = df[df["date"] < as_of].copy()
         if train.empty:
             raise ValueError("no training rows before as_of")
@@ -127,7 +128,8 @@ class DixonColesModel:
         ])
         bounds = ([(-3, 3)] * (n - 1) + [(-3, 3)] * n
                   + [(-1.0, 1.5)] + [(-0.2, 0.2)])
-        res = minimize(neg_log_like, x0, method="L-BFGS-B", bounds=bounds)
+        res = minimize(neg_log_like, x0, method="L-BFGS-B", bounds=bounds,
+                       options=minimizer_options)
 
         atk, dfn, ha, rho = unpack(res.x)
         self._attack = {t: float(atk[i]) for t, i in idx.items()}

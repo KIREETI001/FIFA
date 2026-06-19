@@ -15,7 +15,8 @@ def _ensure_outcome(df: pd.DataFrame) -> pd.DataFrame:
                      for h, a in zip(df["home_score"], df["away_score"])]
     return df
 
-def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float = 0.6, xi: float = 0.0019) -> dict:
+def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float = 0.6,
+                 xi: float = 0.0019, minimizer_options: dict | None = None) -> dict:
     test_set = _ensure_outcome(test_set)
     preds: list[Prediction] = []
     actuals: list[Outcome] = []
@@ -26,7 +27,8 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
             continue
         elo = fit_elo(train)
         try:
-            dc = DixonColesModel().fit(history, as_of=d, xi=xi)
+            dc = DixonColesModel().fit(history, as_of=d, xi=xi,
+                                       minimizer_options=minimizer_options)
         except Exception:
             dc = DixonColesModel()
         hp = HybridPredictor(elo, dc, w_dc=w_dc)
