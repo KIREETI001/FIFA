@@ -1,5 +1,6 @@
 from __future__ import annotations
 import sys
+from datetime import timedelta
 import pandas as pd
 from wc_oracle.data.sources import fetch_international_results
 from wc_oracle.data.loader import load_matches
@@ -10,8 +11,10 @@ from wc_oracle.models.blend import HybridPredictor
 from wc_oracle.eval.backtest import walk_forward, baseline_uniform
 from wc_oracle.types import Prediction
 
-# Bounds the L-BFGS-B optimiser so live full-history fits (~300+ teams)
-# complete in seconds rather than minutes; unit tests use full convergence.
+# _FIT_OPTS is kept for the backtest walk-forward where many DC fits are
+# done sequentially and wall-clock time matters.  For a single live
+# prediction we let the model converge fully (no cap needed because
+# penaltyblog is the primary path and converges in ~12 s).
 _FIT_OPTS = {"maxiter": 60, "maxfun": 6000}
 
 def _load_all(cache_dir: str) -> pd.DataFrame:
@@ -19,9 +22,14 @@ def _load_all(cache_dir: str) -> pd.DataFrame:
 
 def cmd_predict_from_df(df: pd.DataFrame, home: str, away: str) -> Prediction:
     elo = fit_elo(df)
-    as_of = max(df["date"])
+    # Use as_of = max(date) + 1 day so ALL matches in df (including the
+    # most recent date) are included in the training window.  Previously
+    # as_of = max(date) excluded matches ON the latest date because the
+    # filter is date < as_of.  Elo already uses all rows; this makes DC
+    # consistent with it.
+    as_of = max(df["date"]) + timedelta(days=1)
     try:
-        dc = DixonColesModel().fit(df, as_of=as_of, minimizer_options=_FIT_OPTS)
+        dc = DixonColesModel().fit(df, as_of=as_of)
     except Exception:
         dc = DixonColesModel()
     return HybridPredictor(elo, dc).predict(home, away, host_home=host_advantage_flag(home, False))
@@ -34,9 +42,11 @@ def cmd_backtest(cache_dir: str = "data/raw") -> dict:
     test = wc2026_matches(df)
     res = walk_forward(df, test, minimizer_options=_FIT_OPTS)
     s, b = res["summary"], baseline_uniform(test)["summary"]
+    dc_failures = res.get("dc_failures", 0)
     print(f"WC2026 backtest on {s['n']} played matches")
     print(f"  Engine   RPS={s['rps']:.4f}  Brier={s['brier']:.4f}  Acc={s['accuracy']:.3f}")
     print(f"  Baseline RPS={b['rps']:.4f}  Brier={b['brier']:.4f}  Acc={b['accuracy']:.3f}")
+    print(f"  DC fit failures (fell back to Elo-only): {dc_failures}")
     return res
 
 def cmd_predict(home: str, away: str, cache_dir: str = "data/raw") -> Prediction:

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import warnings
 import pandas as pd
 from wc_oracle.types import Prediction, Outcome, outcome_from_goals
 from wc_oracle.ratings.elo import fit_elo
@@ -21,6 +22,7 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
     preds: list[Prediction] = []
     actuals: list[Outcome] = []
     rows: list[dict] = []
+    dc_failures: int = 0
     for d in sorted(test_set["date"].unique()):
         train = history[history["date"] < d]
         if train.empty:
@@ -29,7 +31,13 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
         try:
             dc = DixonColesModel().fit(history, as_of=d, xi=xi,
                                        minimizer_options=minimizer_options)
-        except Exception:
+        except (ValueError, RuntimeError, KeyError) as exc:
+            dc_failures += 1
+            warnings.warn(
+                f"DC fit failed for date {d} (falling back to Elo-only): {exc}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
             dc = DixonColesModel()
         hp = HybridPredictor(elo, dc, w_dc=w_dc)
         for row in test_set[test_set["date"] == d].itertuples(index=False):
@@ -42,7 +50,7 @@ def walk_forward(history: pd.DataFrame, test_set: pd.DataFrame, *, w_dc: float =
                 "p_home": pred.p_home, "p_draw": pred.p_draw, "p_away": pred.p_away,
                 "predicted": pred.argmax(), "actual": actual, "rps": rps(pred, actual),
             })
-    return {"summary": summarize(preds, actuals), "rows": rows}
+    return {"summary": summarize(preds, actuals), "rows": rows, "dc_failures": dc_failures}
 
 def baseline_uniform(test_set: pd.DataFrame) -> dict:
     base = Prediction(0.46, 0.27, 0.27)
