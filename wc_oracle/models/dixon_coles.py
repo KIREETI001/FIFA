@@ -309,3 +309,94 @@ class DixonColesModel:
         p_draw = float(np.trace(grid))
         s = p_home + p_draw + p_away
         return Prediction(p_home / s, p_draw / s, p_away / s)
+
+    # ------------------------------------------------------------------
+    def expected_goals(self, home: str, away: str) -> tuple[float, float]:
+        """Return (lambda_home, lambda_away) expected-goals rates.
+
+        Penaltyblog path
+        ~~~~~~~~~~~~~~~~
+        The penaltyblog ``FootballProbabilityGrid`` stores the underlying
+        Poisson means as ``home_rate`` / ``away_rate`` attributes (exposed
+        in penaltyblog ≥ 0.3).  As a universal fallback we derive them
+        from the marginal distributions of the grid::
+
+            lambda_h = sum_i  i * P(H=i)   (sum over rows, marginalised)
+            lambda_a = sum_j  j * P(A=j)   (sum over cols, marginalised)
+
+        Custom MLE fallback path
+        ~~~~~~~~~~~~~~~~~~~~~~~~
+        Direct computation from attack/defence/home_adv parameters.
+        """
+        if not self._fitted:
+            raise RuntimeError("model not fitted")
+
+        if self._pb_model is not None:
+            # Try direct attribute access first (penaltyblog ≥ 0.3)
+            grid_obj = self._pb_model.predict(home, away)
+            for rate_attr in ("home_rate", "away_rate"):
+                if not hasattr(grid_obj, rate_attr):
+                    break
+            else:
+                lh = float(grid_obj.home_rate)
+                la = float(grid_obj.away_rate)
+                if lh > 0 and la > 0 and math.isfinite(lh) and math.isfinite(la):
+                    return lh, la
+
+            # Universal fallback: derive from the probability grid's marginals.
+            # grid_obj exposes a (max_goals+1 x max_goals+1) numpy array via
+            # iteration or the .grid attribute (penaltyblog ≥ 0.3); we build
+            # the matrix row-by-row using the known public API.
+            mg = self.max_goals
+            goals = np.arange(mg + 1, dtype=float)
+            try:
+                # penaltyblog exposes the numpy array as .grid
+                prob_matrix = np.array(grid_obj.grid)
+            except AttributeError:
+                # Fallback: reconstruct via predict() calls (slow but safe)
+                prob_matrix = np.zeros((mg + 1, mg + 1))
+                for i in range(mg + 1):
+                    for j in range(mg + 1):
+                        prob_matrix[i, j] = float(grid_obj[i, j])
+
+            row_marginal = prob_matrix.sum(axis=1)  # P(H=i)
+            col_marginal = prob_matrix.sum(axis=0)  # P(A=j)
+            lh = float(np.dot(goals, row_marginal))
+            la = float(np.dot(goals, col_marginal))
+            return lh, la
+
+        # Custom MLE fallback
+        if home not in self._attack or away not in self._attack:
+            raise KeyError(f"unknown team(s): {home!r}, {away!r}")
+
+        ah = self._attack[home]
+        dh = self._defence[home]
+        aa = self._attack[away]
+        da = self._defence[away]
+        lh = min(math.exp(ah + da + self.home_adv), 30.0)
+        la = min(math.exp(aa + dh), 30.0)
+        return lh, la
+
+    # ------------------------------------------------------------------
+    def scoreline_grid(
+        self,
+        home: str,
+        away: str,
+        max_goals: int = 10,
+    ) -> np.ndarray:
+        """Return the Dixon-Coles scoreline probability matrix.
+
+        Delegates to :func:`wc_oracle.models.scoreline.dixon_coles_grid`
+        using this model's fitted lambda rates and rho value.
+
+        Returns
+        -------
+        np.ndarray of shape ``(max_goals+1, max_goals+1)``.
+        """
+        from wc_oracle.models.scoreline import dixon_coles_grid  # noqa: PLC0415
+
+        lh, la = self.expected_goals(home, away)
+        # Use the model's fitted rho if available (custom MLE path);
+        # penaltyblog path uses the module default (-0.05).
+        rho = self.rho if self._used_fallback else -0.05
+        return dixon_coles_grid(lh, la, rho=rho, max_goals=max_goals)

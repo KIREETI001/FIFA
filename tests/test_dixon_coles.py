@@ -16,6 +16,8 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
+import numpy as np
+
 from wc_oracle.models.dixon_coles import DixonColesModel, time_weights
 
 
@@ -140,3 +142,65 @@ def test_future_rows_do_not_affect_predictions(synth_history):
     assert abs(pred_clean.p_away - pred_poisoned.p_away) < 1e-9, (
         f"p_away differs: clean={pred_clean.p_away}, poisoned={pred_poisoned.p_away}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Tests for expected_goals() and scoreline_grid()  (Deliverable 2)
+# ---------------------------------------------------------------------------
+
+def test_expected_goals_positive(synth_history):
+    """expected_goals must return two positive finite floats."""
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    lh, la = m.expected_goals("A", "B")
+    assert lh > 0 and la > 0
+    assert np.isfinite(lh) and np.isfinite(la)
+
+
+def test_expected_goals_stronger_team_higher_lambda(synth_history):
+    """Team A dominates synth_history (wins all games vs B); lambda_home(A vs B) > lambda_away."""
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    lh, la = m.expected_goals("A", "B")
+    # A beats B convincingly in every meeting, so A's expected goals > B's expected goals
+    assert lh > la, f"Expected lh > la for A vs B, got lh={lh:.4f}, la={la:.4f}"
+
+
+def test_scoreline_grid_sums_to_one(synth_history):
+    """scoreline_grid must return a matrix summing to 1."""
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    grid = m.scoreline_grid("A", "B")
+    assert abs(grid.sum() - 1.0) < 1e-10
+
+
+def test_scoreline_grid_non_negative(synth_history):
+    """All entries of scoreline_grid must be >= 0."""
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    grid = m.scoreline_grid("A", "B")
+    assert np.all(grid >= 0.0)
+
+
+def test_scoreline_grid_shape(synth_history):
+    """scoreline_grid shape must be (max_goals+1) x (max_goals+1)."""
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    grid = m.scoreline_grid("A", "B", max_goals=7)
+    assert grid.shape == (8, 8)
+
+
+def test_scoreline_grid_consistent_with_predict(synth_history):
+    """wdl from scoreline_grid should roughly match predict() output."""
+    from wc_oracle.models.scoreline import wdl_from_grid
+    m = DixonColesModel().fit(synth_history, as_of=date(2025, 3, 1))
+    grid = m.scoreline_grid("A", "B")
+    hw, d, aw = wdl_from_grid(grid)
+    pred = m.predict("A", "B")
+    # Within 5% — they won't be identical because predict() truncates differently
+    assert abs(hw - pred.p_home) < 0.05
+    assert abs(d - pred.p_draw) < 0.05
+    assert abs(aw - pred.p_away) < 0.05
+
+
+def test_expected_goals_unfitted_raises():
+    """expected_goals on an unfitted model must raise RuntimeError."""
+    import pytest
+    m = DixonColesModel()
+    with pytest.raises(RuntimeError, match="not fitted"):
+        m.expected_goals("A", "B")
