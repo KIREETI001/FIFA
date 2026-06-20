@@ -104,3 +104,21 @@ def upsert_features(client: Any, rows: list[dict]) -> None:
     """Upsert into wco_features (PK: match_id, feature_set)."""
     if rows:
         client.table("wco_features").upsert(rows, on_conflict="match_id,feature_set").execute()
+
+
+def reset_all(client: Any) -> None:
+    """Delete all rows from the WC2026 tables in FK-safe order (used by --reset).
+
+    Lets a clean repopulate remove any stale/duplicate rows from earlier loads.
+    """
+    tables = [
+        ("wco_prediction_results", "match_id"),
+        ("wco_predictions", "match_id"),
+        ("wco_match_detail", "match_id"),
+        ("wco_features", "match_id"),
+        ("wco_matches", "match_id"),
+        ("wco_sim_team", "team"),
+        ("wco_elo_history", "team"),
+    ]
+    for table, col in tables:
+        client.table(table).delete().neq(col, "___never_matches___").execute()

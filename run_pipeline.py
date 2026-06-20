@@ -651,6 +651,10 @@ def run_full(args) -> int:
             upsert_sim_team, upsert_elo_history, upsert_features,
         )
         client = get_client()
+        if getattr(args, "reset", False):
+            from wc_oracle.store.supabase_writer import reset_all
+            reset_all(client)
+            print("  Reset: cleared existing WC tables for a clean repopulate.")
         upsert_matches(client, all_match_rows)
         upsert_predictions(client, prediction_rows)
         upsert_match_detail(client, match_detail_rows)
@@ -697,6 +701,7 @@ def main() -> int:
     ap.add_argument("--fetch-details", action="store_true", help="fetch ESPN match details for played matches")
     ap.add_argument("--no-sim", action="store_true", help="skip Monte Carlo simulation")
     ap.add_argument("--n-sims", type=int, default=10000, help="Monte Carlo simulation count")
+    ap.add_argument("--reset", action="store_true", help="wipe WC tables before writing (clean repopulate)")
     args = ap.parse_args()
 
     if args.full:
