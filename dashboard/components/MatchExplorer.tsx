@@ -13,7 +13,7 @@ import type {
   StandingRow,
   UpsetMatch,
 } from "@/lib/supabase";
-import { stageOrder } from "@/lib/supabase";
+import { stageOrder, buildScorelineMap, predictedScore } from "@/lib/supabase";
 import { MatchDetailPanel } from "@/components/MatchDetail";
 import { SimTable } from "@/components/SimTable";
 import { GroupStandings } from "@/components/GroupStandings";
@@ -131,13 +131,19 @@ function MatchRow({
   match,
   selected,
   onClick,
+  scorelineTop,
 }: {
   match: EnrichedMatch;
   selected: boolean;
   onClick: () => void;
+  scorelineTop?: [number, number, number][] | null;
 }) {
   const pred = match.prediction;
   const hasScore = match.home_goals != null && match.away_goals != null;
+
+  const ps = pred
+    ? predictedScore(scorelineTop, pred.predicted_outcome)
+    : null;
 
   return (
     <button
@@ -161,6 +167,23 @@ function MatchRow({
             <span className="text-zinc-500">vs</span>
             <span className="truncate">{match.away_team}</span>
           </div>
+          {/* Predicted score chip */}
+          {ps && (
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <span className="text-[10px] text-zinc-500">Pred</span>
+              <span className="font-mono text-[11px] font-semibold text-emerald-400">
+                {ps.home}–{ps.away}
+              </span>
+              {hasScore && (
+                <>
+                  <span className="text-[10px] text-zinc-600">· Actual</span>
+                  <span className="font-mono text-[11px] font-semibold text-zinc-300">
+                    {match.home_goals}–{match.away_goals}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Prediction bar */}
@@ -207,11 +230,13 @@ function StageGroup({
   matches,
   selectedId,
   onSelect,
+  scorelineMap,
 }: {
   stage: string;
   matches: EnrichedMatch[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  scorelineMap: Map<string, [number, number, number][]>;
 }) {
   const [expanded, setExpanded] = useState(true);
   return (
@@ -232,6 +257,7 @@ function StageGroup({
               match={m}
               selected={selectedId === m.match_id}
               onClick={() => onSelect(m.match_id)}
+              scorelineTop={scorelineMap.get(m.match_id)}
             />
           ))}
         </div>
@@ -346,6 +372,9 @@ export function MatchExplorer({
     });
   }, [router, searchParams]);
 
+  // Scoreline map for fast per-row lookup
+  const scorelineMap = useMemo(() => buildScorelineMap(features), [features]);
+
   // All unique stages in order
   const stages = useMemo(() => {
     const s = new Set(enriched.map((m) => m.stage));
@@ -447,6 +476,7 @@ export function MatchExplorer({
                   matches={matches}
                   selectedId={selectedId}
                   onSelect={handleSelect}
+                  scorelineMap={scorelineMap}
                 />
               ))
             )}

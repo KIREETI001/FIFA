@@ -277,6 +277,46 @@ export async function getFeatures(): Promise<WcoFeature[]> {
   return (data ?? []) as WcoFeature[];
 }
 
+/* ─── Scoreline helpers ──────────────────────────────────────────── */
+
+/** Map match_id → top scoreline array for O(1) per-row lookup. */
+export function buildScorelineMap(
+  features: WcoFeature[]
+): Map<string, [number, number, number][]> {
+  const map = new Map<string, [number, number, number][]>();
+  for (const f of features) {
+    const top = f.payload?.top;
+    if (top && top.length > 0) map.set(f.match_id, top);
+  }
+  return map;
+}
+
+/**
+ * Derive a single "predicted score" from the scoreline distribution.
+ *
+ * Strategy: return the HIGHEST-probability scoreline whose W/D/L outcome
+ * matches `predictedOutcome`. This avoids Dixon-Coles quirks where the
+ * single most-likely exact score contradicts the model's W/D/L pick.
+ *
+ * Falls back to top[0] when no scoreline in the list matches the predicted
+ * outcome. Returns null when the list is empty/null.
+ */
+export function predictedScore(
+  featureTop: [number, number, number][] | null | undefined,
+  predictedOutcome: Outcome
+): { home: number; away: number; prob: number } | null {
+  if (!featureTop || featureTop.length === 0) return null;
+
+  function scoreOutcome(h: number, a: number): Outcome {
+    return h > a ? "H" : h < a ? "A" : "D";
+  }
+
+  // highest-prob entry matching the predicted outcome (list is already sorted desc by prob)
+  const match = featureTop.find(([h, a]) => scoreOutcome(h, a) === predictedOutcome);
+  const entry = match ?? featureTop[0];
+  return { home: entry[0], away: entry[1], prob: entry[2] };
+}
+
 /* ─── Computation helpers ────────────────────────────────────────── */
 
 export type EnrichedMatch = WcoMatch & {

@@ -1,6 +1,7 @@
 "use client";
 
-import type { EnrichedMatch, WcoMatchDetail, WcoFeature, PlayerStat, Scorer } from "@/lib/supabase";
+import type { EnrichedMatch, WcoMatchDetail, WcoFeature, PlayerStat, Scorer, Outcome } from "@/lib/supabase";
+import { predictedScore } from "@/lib/supabase";
 
 /* ─── helpers ─────────────────────────────────────────────────── */
 
@@ -13,6 +14,78 @@ function fmtUTC(iso?: string | null): string {
   if (isNaN(d.getTime())) return iso;
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`;
+}
+
+/* ─── Predicted score headline ─────────────────────────────────── */
+
+const OUTCOME_LABEL_SHORT: Record<string, string> = {
+  H: "Home-win",
+  D: "Draw",
+  A: "Away-win",
+};
+
+function PredictedScoreHeadline({
+  feature,
+  predictedOutcome,
+  match,
+}: {
+  feature: WcoFeature | null;
+  predictedOutcome: Outcome | null | undefined;
+  match: EnrichedMatch;
+}) {
+  if (!predictedOutcome) return null;
+
+  const top = feature?.payload?.top ?? null;
+  const ps = predictedScore(top, predictedOutcome);
+
+  if (!ps) return null;
+
+  // Also compute raw most-likely (top[0]) for context note
+  const rawTop = top && top.length > 0 ? top[0] : null;
+  const alignedWithTop =
+    rawTop && rawTop[0] === ps.home && rawTop[1] === ps.away;
+
+  const isPlayed = match.status === "finished" && match.home_goals != null;
+  const exactHit =
+    isPlayed &&
+    match.home_goals === ps.home &&
+    match.away_goals === ps.away;
+
+  return (
+    <div className="rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-5 py-4">
+      <div className="text-[10px] uppercase tracking-wider text-emerald-500/70">Predicted score</div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-3">
+        <span className="font-mono text-4xl font-black text-emerald-300">
+          {ps.home}–{ps.away}
+        </span>
+        <span className="text-sm text-zinc-400">
+          ({pct(ps.prob)} — most likely {OUTCOME_LABEL_SHORT[predictedOutcome]} scoreline)
+        </span>
+        {!alignedWithTop && rawTop && (
+          <span className="text-xs text-zinc-500">
+            · raw top: {rawTop[0]}–{rawTop[1]} ({pct(rawTop[2])})
+          </span>
+        )}
+      </div>
+      {isPlayed && (
+        <div className="mt-2 flex items-center gap-2 text-sm">
+          <span className="text-zinc-400">Actual:</span>
+          <span className="font-mono font-bold text-zinc-100">
+            {match.home_goals}–{match.away_goals}
+          </span>
+          {exactHit ? (
+            <span className="rounded bg-emerald-800/60 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+              ✓ Exact score hit
+            </span>
+          ) : (
+            <span className="rounded bg-zinc-800/60 px-2 py-0.5 text-xs text-zinc-500">
+              ✗ Score missed
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* ─── Prediction vs actual ─────────────────────────────────────── */
@@ -410,6 +483,13 @@ export function MatchDetailPanel({
           </div>
         )}
       </div>
+
+      {/* Predicted score headline — prominent, above the prob bars */}
+      <PredictedScoreHeadline
+        feature={feature}
+        predictedOutcome={match.prediction?.predicted_outcome}
+        match={match}
+      />
 
       {/* Prediction vs Actual */}
       <PredVsActual match={match} />
