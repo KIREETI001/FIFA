@@ -5,3 +5,4 @@ scikit-learn>=1.4
 requests>=2.31
 pytest>=8.0
 xgboost>=2.0
+supabase>=2.0

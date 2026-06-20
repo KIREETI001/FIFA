@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -113,6 +114,13 @@ def main() -> int:
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=2), encoding="utf-8")
+
+    # Push-button automation: if the service key is present (GitHub Actions),
+    # upsert straight to Supabase so the dashboard refreshes itself.
+    if os.environ.get("SUPABASE_SERVICE_KEY"):
+        from wc_oracle.store.supabase_writer import get_client, write_all
+        written = write_all(get_client(), out)
+        print(f"  Wrote to Supabase: {written}")
 
     s, b = out["summary"], out["baseline"]
     print(f"Exported {s['n']} played WC2026 matches -> {args.out}")
