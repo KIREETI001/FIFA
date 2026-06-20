@@ -20,12 +20,13 @@ import argparse
 import json
 import os
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from wc_oracle.data.sources import fetch_international_results
 from wc_oracle.data.loader import load_matches
 from wc_oracle.data.worldcup import wc2026_matches, host_advantage_flag
+from wc_oracle.data.fixtures import fetch_upcoming
 from wc_oracle.ratings.elo import fit_elo
 from wc_oracle.models.dixon_coles import DixonColesModel
 from wc_oracle.models.blend import HybridPredictor
@@ -101,16 +102,68 @@ def predict_played(df, predictor) -> dict:
     }
 
 
+def predict_upcoming(df, days_ahead: int = 10) -> dict:
+    """Predict UPCOMING (not-yet-played) WC2026 fixtures from the ESPN schedule.
+
+    Uses a model fit on ALL available data (most recent). Returns matches
+    (status 'scheduled', no goals) + predictions (no results). Best-effort:
+    returns empty if the fixture feed is unavailable.
+    """
+    known = set(df["home_team"]) | set(df["away_team"])
+    fixtures = fetch_upcoming(known, days_ahead=days_ahead)
+    if not fixtures:
+        return {"matches": [], "predictions": []}
+
+    as_of = max(df["date"]) + timedelta(days=1)
+    elo = fit_elo(df)
+    try:
+        dc = DixonColesModel().fit(df, as_of=as_of)
+    except Exception:
+        dc = DixonColesModel()
+    predictor = HybridPredictor(elo, dc)
+
+    matches, predictions = [], []
+    for fx in fixtures:
+        d = date.fromisoformat(fx["date"])
+        home, away = fx["home"], fx["away"]
+        mid = match_id(d, home, away)
+        host_home = host_advantage_flag(home, False)
+        pred = predictor.predict(home, away, host_home=host_home)
+        matches.append({
+            "match_id": mid, "stage": "group", "match_date": fx["date"],
+            "home_team": home, "away_team": away, "status": "scheduled",
+            "home_goals": None, "away_goals": None, "neutral": not host_home,
+        })
+        predictions.append({
+            "match_id": mid, "model_version": "live_blend_v1",
+            "run_date": as_of.isoformat(),
+            "p_home": round(pred.p_home, 4), "p_draw": round(pred.p_draw, 4),
+            "p_away": round(pred.p_away, 4), "predicted_outcome": pred.argmax(),
+        })
+    return {"matches": matches, "predictions": predictions}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache-dir", default="data/raw")
     ap.add_argument("--out", default="data/predictions_export.json")
     ap.add_argument("--print", action="store_true", dest="do_print")
+    ap.add_argument("--no-upcoming", action="store_true", help="skip upcoming-fixture predictions")
+    ap.add_argument("--days", type=int, default=10, help="days ahead to fetch fixtures")
     args = ap.parse_args()
 
     df = load_matches(fetch_international_results(args.cache_dir))
     predictor = build_predictor(df)
     out = predict_played(df, predictor)
+
+    if not args.no_upcoming:
+        try:
+            up = predict_upcoming(df, days_ahead=args.days)
+            out["matches"] += up["matches"]
+            out["predictions"] += up["predictions"]
+            print(f"  + {len(up['predictions'])} upcoming fixtures predicted")
+        except Exception as e:  # noqa: BLE001 - best-effort feed
+            print(f"  (upcoming fixtures skipped: {e})")
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=2), encoding="utf-8")
