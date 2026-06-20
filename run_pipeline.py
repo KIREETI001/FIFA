@@ -271,27 +271,41 @@ def _infer_groups_from_fixtures(all_fixtures: list[dict]) -> dict[str, list[str]
 # ---------------------------------------------------------------------------
 
 def run_full(args) -> int:
+    """Full pipeline — ESPN is the SINGLE SOURCE for all WC2026 match identity.
+
+    Design invariant
+    ----------------
+    Every real (non-placeholder) fixture gets:
+      * One match row  keyed by  match_id(espn_date, home_mapped, away_mapped)
+      * One prediction keyed to that same match_id
+          - status 'post' (played) → frozen model (frozen_blend_v1, locked ts)
+          - status 'pre'  (upcoming) → live model  (live_blend_v1,  now ts)
+      * One result row (played only) derived from ESPN home_goals / away_goals
+
+    Placeholder/knockout TBD fixtures get a match row but NO prediction/result.
+    martj42 data is used ONLY to train the models, never to derive WC2026
+    match identity, scores, or dates.
+    """
     import time
     from wc_oracle.sim.montecarlo import simulate_tournament
     from wc_oracle.ratings.history import elo_history
     from wc_oracle.models.calibrate import IsotonicCalibrator
     from wc_oracle.projections import project_detail
+    from wc_oracle.types import outcome_from_goals
 
     t0 = time.time()
     now_ts = datetime.now(timezone.utc).isoformat()
     run_date = date.today().isoformat()
 
-    # --- Load historical data ---
+    # --- Load historical data (martj42 — training only) ---
     df = load_matches(fetch_international_results(args.cache_dir))
-    wc_played = wc2026_matches(df)
-    n_played = len(wc_played)
-    print(f"Loaded {len(df)} historical matches; {n_played} WC2026 matches played.")
+    print(f"Loaded {len(df)} historical matches (training data).")
 
     # --- Predictors ---
-    frozen_predictor = build_predictor(df)
-    live_predictor = _build_live_model(df)
+    frozen_predictor = build_predictor(df)   # trained on data < FREEZE
+    live_predictor = _build_live_model(df)   # trained on all available data
 
-    # --- 1. Fetch all fixtures ---
+    # --- 1. Fetch all WC2026 fixtures from ESPN (canonical source) ---
     print("Fetching all WC2026 fixtures from ESPN…")
     try:
         all_fixtures = fetch_all_fixtures()
@@ -300,16 +314,69 @@ def run_full(args) -> int:
         all_fixtures = []
     print(f"  Total fixtures: {len(all_fixtures)}")
 
-    # --- 2. Match rows for ALL fixtures ---
+    # --- 2. Build match rows + predictions + results, all keyed to ESPN match_id ---
     all_match_rows: list[dict] = []
+    prediction_rows: list[dict] = []
+    result_rows: list[dict] = []
+
+    # Collect played predictions for calibrator fitting
+    _cal_preds: list[Prediction] = []
+    _cal_actuals: list[Outcome] = []
+
+    # First pass: compute raw frozen predictions for played matches (for calibration)
+    for fx in all_fixtures:
+        if fx["is_placeholder"] or fx["status"] != "post":
+            continue
+        home, away = fx["home"], fx["away"]
+        host_home = host_advantage_flag(home, False)  # WC matches are neutral-site
+        pred = _safe_predict(frozen_predictor, home, away, host_home)
+        _cal_preds.append(pred)
+        # We don't have goals on the fixture object yet; fill actuals after we parse goals
+        # Store sentinel so we can match up later — use (home, away, date) as key
+        _cal_actuals.append(None)  # type: ignore[arg-type]
+
+    # Re-collect properly: need goals for calibrator actuals
+    _played_fx = [fx for fx in all_fixtures if not fx["is_placeholder"] and fx["status"] == "post"]
+    _cal_preds = []
+    _cal_actuals_proper: list[Outcome] = []
+    for fx in _played_fx:
+        home, away = fx["home"], fx["away"]
+        hg = fx.get("home_goals")
+        ag = fx.get("away_goals")
+        if hg is None or ag is None:
+            continue  # goals not available yet (in-progress captured as post without score)
+        host_home = host_advantage_flag(home, False)
+        pred = _safe_predict(frozen_predictor, home, away, host_home)
+        _cal_preds.append(pred)
+        _cal_actuals_proper.append(outcome_from_goals(int(hg), int(ag)))
+
+    cal = IsotonicCalibrator()
+    if len(_cal_preds) >= 30:
+        cal.fit(_cal_preds, _cal_actuals_proper)
+        print(f"  Calibrator fitted on {len(_cal_preds)} played matches.")
+    else:
+        print(f"  Calibrator skipped ({len(_cal_preds)} played with goals, need >=30).")
+
+    # Second pass: assemble all rows
     for fx in all_fixtures:
         d_str = fx["date"]
         home, away = fx["home"], fx["away"]
+        status_raw = fx["status"]  # 'pre', 'in', 'post'
+
+        # Canonical match_id: always from ESPN date + mapped team names
         if fx["is_placeholder"]:
             mid = f"{d_str}_{fx['event_id']}"
+            status = "placeholder"
         else:
             mid = match_id(date.fromisoformat(d_str), home, away)
-        status = "placeholder" if fx["is_placeholder"] else fx["status"]
+            status = status_raw
+
+        # --- Match row ---
+        hg_raw = fx.get("home_goals")
+        ag_raw = fx.get("away_goals")
+        home_goals = int(hg_raw) if hg_raw is not None else None
+        away_goals = int(ag_raw) if ag_raw is not None else None
+
         all_match_rows.append({
             "match_id": mid,
             "stage": fx["stage"],
@@ -318,45 +385,85 @@ def run_full(args) -> int:
             "home_team": home,
             "away_team": away,
             "status": status,
-            "home_goals": None,
-            "away_goals": None,
-            "neutral": True,
+            "home_goals": home_goals,
+            "away_goals": away_goals,
+            "neutral": True,  # all WC matches played at neutral sites
             "event_id": fx["event_id"],
         })
 
-    # --- 3. Played-match predictions + calibration ---
-    played_preds: list[Prediction] = []
-    played_actuals: list[Outcome] = []
+        # Skip predictions/results for placeholders
+        if fx["is_placeholder"]:
+            continue
 
-    for row in wc_played.itertuples(index=False):
-        host_home = host_advantage_flag(row.home_team, bool(getattr(row, "neutral", False)))
-        pred = _safe_predict(frozen_predictor, row.home_team, row.away_team, host_home)
-        played_preds.append(pred)
-        played_actuals.append(row.outcome)
+        host_home = host_advantage_flag(home, False)
 
-    cal = IsotonicCalibrator()
-    if len(played_preds) >= 30:
-        cal.fit(played_preds, played_actuals)
-        played_preds = [cal.apply(p) for p in played_preds]
-        print(f"  Calibrator fitted on {len(played_preds)} played matches.")
-    else:
-        print(f"  Calibrator skipped ({len(played_preds)} played, need >=30).")
+        if status_raw == "post":
+            # --- Played: frozen model prediction (calibrated if enough data) ---
+            raw_pred = _safe_predict(frozen_predictor, home, away, host_home)
+            pred = cal.apply(raw_pred) if cal.fitted else raw_pred
+            prediction_rows.append({
+                "match_id": mid,
+                "model_version": MODEL_VERSION,         # "frozen_blend_v1"
+                "run_date": FREEZE.isoformat(),
+                "p_home": round(pred.p_home, 4),
+                "p_draw": round(pred.p_draw, 4),
+                "p_away": round(pred.p_away, 4),
+                "predicted_outcome": pred.argmax(),
+                "updated_at": LOCK_TS,                  # locked: never changes
+            })
 
-    # --- 4. Match details: actual (played) ---
+            # --- Result: derive from ESPN goals ---
+            if home_goals is not None and away_goals is not None:
+                actual: Outcome = outcome_from_goals(home_goals, away_goals)
+                from wc_oracle.eval.metrics import rps as _rps, brier as _brier, log_loss_outcome as _ll
+                result_rows.append({
+                    "match_id": mid,
+                    "actual_outcome": actual,
+                    "home_goals": home_goals,
+                    "away_goals": away_goals,
+                    "correct": pred.argmax() == actual,
+                    "rps": round(_rps(pred, actual), 4),
+                    "brier": round(_brier(pred, actual), 4),
+                    "log_loss": round(_ll(pred, actual), 4),
+                })
+
+        elif status_raw in ("pre", "in"):
+            # --- Upcoming/in-progress: live model prediction ---
+            pred = _safe_predict(live_predictor, home, away, host_home)
+            prediction_rows.append({
+                "match_id": mid,
+                "model_version": "live_blend_v1",
+                "run_date": run_date,
+                "p_home": round(pred.p_home, 4),
+                "p_draw": round(pred.p_draw, 4),
+                "p_away": round(pred.p_away, 4),
+                "predicted_outcome": pred.argmax(),
+                "updated_at": now_ts,
+            })
+            # No result row — match not finished
+
+    n_real = sum(1 for r in all_match_rows if r["status"] != "placeholder")
+    n_placeholders = sum(1 for r in all_match_rows if r["status"] == "placeholder")
+    print(f"  Match rows: {len(all_match_rows)} total "
+          f"({n_real} real, {n_placeholders} placeholder)")
+    print(f"  Prediction rows: {len(prediction_rows)}")
+    print(f"  Result rows    : {len(result_rows)}")
+
+    # --- 3. Match details: actual (played) via ESPN event_id ---
     match_detail_rows: list[dict] = []
     latest_lineup: dict[str, dict] = {}   # team -> {"formation": str|None, "players": [...]}
 
     if args.fetch_details:
-        from wc_oracle.data.match_detail import event_id_for, fetch_match_detail
+        from wc_oracle.data.match_detail import fetch_match_detail
         print("Fetching match details for played WC2026 matches…")
         detail_count = 0
-        for row in wc_played.itertuples(index=False):
-            home, away = str(row.home_team), str(row.away_team)
-            mid = match_id(row.date, home, away)
+        for fx in all_fixtures:
+            if fx["is_placeholder"] or fx["status"] != "post":
+                continue
+            home, away = fx["home"], fx["away"]
+            eid = fx["event_id"]
+            mid = match_id(date.fromisoformat(fx["date"]), home, away)
             try:
-                eid = event_id_for(row.date, home, away)
-                if not eid:
-                    continue
                 detail = fetch_match_detail(eid)
                 # Cache most-recent lineup per team
                 for side, team_name in [("home", home), ("away", away)]:
@@ -389,7 +496,7 @@ def run_full(args) -> int:
     else:
         print("  Match-detail fetch skipped (pass --fetch-details to enable).")
 
-    # --- 5. Match details: projected (upcoming pre-game fixtures) ---
+    # --- 4. Match details: projected (upcoming pre-game fixtures) ---
     projected_count = 0
     for fx in all_fixtures:
         if fx["status"] != "pre" or fx["is_placeholder"]:
@@ -423,7 +530,7 @@ def run_full(args) -> int:
 
     print(f"  Projected {projected_count} upcoming matches.")
 
-    # --- 6. Scoreline features ---
+    # --- 5. Scoreline features ---
     feature_rows: list[dict] = []
     for fx in all_fixtures:
         if fx["is_placeholder"]:
@@ -443,7 +550,8 @@ def run_full(args) -> int:
             pass
     print(f"  Scoreline features: {len(feature_rows)}")
 
-    # --- 7. Monte-Carlo simulation ---
+    # --- 6. Monte-Carlo simulation ---
+    # Build played_dict from ESPN result rows (not martj42) for consistency
     sim_team_rows: list[dict] = []
     if not args.no_sim:
         groups_available = _infer_groups_from_fixtures(all_fixtures)
@@ -453,11 +561,16 @@ def run_full(args) -> int:
             print("  Could not infer groups from ESPN; simulation skipped.")
 
         if groups_available:
+            # Build played results from ESPN result rows (canonical source)
             played_dict: dict[tuple[str, str], tuple[int, int]] = {}
-            for row in wc_played.itertuples(index=False):
-                played_dict[(str(row.home_team), str(row.away_team))] = (
-                    int(row.home_score), int(row.away_score)
-                )
+            for rr in result_rows:
+                mid_key = rr["match_id"]
+                # Find the match row to get home/away team names
+                mr = next((m for m in all_match_rows if m["match_id"] == mid_key), None)
+                if mr and rr.get("home_goals") is not None and rr.get("away_goals") is not None:
+                    played_dict[(mr["home_team"], mr["away_team"])] = (
+                        int(rr["home_goals"]), int(rr["away_goals"])
+                    )
 
             def grids_provider(h: str, a: str):
                 return _safe_grid(live_predictor, h, a)
@@ -491,7 +604,7 @@ def run_full(args) -> int:
     else:
         print("  Simulation skipped (--no-sim).")
 
-    # --- 8. Elo history (last 3 years) ---
+    # --- 7. Elo history (last 3 years) ---
     print("Computing Elo history (last 3 years for WC2026 teams)…")
     three_years_ago = date(date.today().year - 3, date.today().month, date.today().day)
     df_recent = df[df["date"] >= three_years_ago].copy()
@@ -507,7 +620,7 @@ def run_full(args) -> int:
             })
     print(f"  Elo history rows: {len(elo_rows)}")
 
-    # --- 9. Assemble full export ---
+    # --- 8. Assemble full export (includes predictions + results) ---
     top5 = sorted(
         [{"team": r["team"], "p_win_title": r["p_win_title"]} for r in sim_team_rows],
         key=lambda x: -x["p_win_title"],
@@ -517,6 +630,8 @@ def run_full(args) -> int:
         "run_date": run_date,
         "total_fixtures": len(all_fixtures),
         "all_match_rows": all_match_rows,
+        "prediction_rows": prediction_rows,        # NEW: included in export
+        "result_rows": result_rows,                # NEW: included in export
         "match_detail_rows": match_detail_rows,
         "feature_rows": feature_rows,
         "sim_team_rows": sim_team_rows,
@@ -528,15 +643,16 @@ def run_full(args) -> int:
     Path(args.out_full).write_text(json.dumps(full_export, indent=2), encoding="utf-8")
     print(f"  Wrote {args.out_full}")
 
-    # --- 10. Supabase upserts ---
+    # --- 9. Supabase upserts ---
     use_supabase = bool(os.environ.get("SUPABASE_SERVICE_KEY")) and not args.no_supabase
     if use_supabase:
         from wc_oracle.store.supabase_writer import (
-            get_client, upsert_matches, upsert_match_detail,
+            get_client, upsert_matches, upsert_predictions, upsert_match_detail,
             upsert_sim_team, upsert_elo_history, upsert_features,
         )
         client = get_client()
         upsert_matches(client, all_match_rows)
+        upsert_predictions(client, prediction_rows)
         upsert_match_detail(client, match_detail_rows)
         upsert_sim_team(client, sim_team_rows)
         upsert_elo_history(client, elo_rows)
@@ -548,6 +664,10 @@ def run_full(args) -> int:
     elapsed = time.time() - t0
     print(f"\n=== Full pipeline complete in {elapsed:.1f}s ===")
     print(f"  Fixtures total       : {len(all_fixtures)}")
+    print(f"  Real matches         : {n_real}")
+    print(f"  Placeholder matches  : {n_placeholders}")
+    print(f"  Predictions          : {len(prediction_rows)}")
+    print(f"  Results              : {len(result_rows)}")
     print(f"  Match details actual : {sum(1 for r in match_detail_rows if r['kind'] == 'actual')}")
     print(f"  Match details proj   : {projected_count}")
     print(f"  Scoreline features   : {len(feature_rows)}")

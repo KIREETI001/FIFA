@@ -222,19 +222,32 @@ def fetch_all_fixtures(
             home_raw = away_raw = ""
             home_mapped = away_mapped = ""
             home_ph = away_ph = False
+            home_goals_val = away_goals_val = None
 
             for c in comp.get("competitors", []):
                 raw = c.get("team", {}).get("displayName", "")
                 ph = _is_placeholder(raw)
                 mapped = raw if ph else map_team(raw, known)
+                # Extract score if available (ESPN uses "score" on each competitor)
+                score_str = c.get("score")
+                try:
+                    score_int = int(score_str) if score_str is not None else None
+                except (ValueError, TypeError):
+                    score_int = None
                 if c.get("homeAway") == "home":
                     home_raw, home_mapped, home_ph = raw, mapped, ph
+                    home_goals_val = score_int
                 elif c.get("homeAway") == "away":
                     away_raw, away_mapped, away_ph = raw, mapped, ph
+                    away_goals_val = score_int
 
             is_ph = home_ph or away_ph
             stage = _infer_stage(md, comp)
             group_label = _extract_group_label(comp)
+
+            # Only attach goals for completed matches (state == "post")
+            hg = home_goals_val if state == "post" else None
+            ag = away_goals_val if state == "post" else None
 
             out.append({
                 "date": md,
@@ -243,6 +256,8 @@ def fetch_all_fixtures(
                 "away": away_mapped,
                 "home_raw": home_raw,
                 "away_raw": away_raw,
+                "home_goals": hg,
+                "away_goals": ag,
                 "status": state,
                 "stage": stage,
                 "is_placeholder": is_ph,
