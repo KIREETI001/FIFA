@@ -248,9 +248,21 @@ export async function getAllPredictions(): Promise<WcoPrediction[]> {
   return (data ?? []) as WcoPrediction[];
 }
 
+/** Earlier pipeline versions wrote jsonb columns double-encoded (as JSON
+ *  strings). Tolerate both string and object payloads so the UI always works. */
+function parsePayload(p: unknown): unknown {
+  if (typeof p === "string") {
+    try { return JSON.parse(p); } catch { return null; }
+  }
+  return p ?? null;
+}
+
 export async function getAllMatchDetails(): Promise<WcoMatchDetail[]> {
   const { data } = await supabase.from("wco_match_detail").select("*");
-  return (data ?? []) as WcoMatchDetail[];
+  return (data ?? []).map((d) => ({
+    ...(d as Record<string, unknown>),
+    payload: parsePayload((d as Record<string, unknown>).payload),
+  })) as WcoMatchDetail[];
 }
 
 export async function getSimTeams(): Promise<WcoSimTeam[]> {
@@ -274,7 +286,10 @@ export async function getFeatures(): Promise<WcoFeature[]> {
     .from("wco_features")
     .select("*")
     .eq("feature_set", "scoreline_v1");
-  return (data ?? []) as WcoFeature[];
+  return (data ?? []).map((f) => ({
+    ...(f as Record<string, unknown>),
+    payload: parsePayload((f as Record<string, unknown>).payload),
+  })) as WcoFeature[];
 }
 
 /* ─── Scoreline helpers ──────────────────────────────────────────── */

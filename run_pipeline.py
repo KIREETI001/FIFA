@@ -486,7 +486,7 @@ def run_full(args) -> int:
                     "ft_away": detail["ft_away"],
                     "formation_home": detail["formation_home"],
                     "formation_away": detail["formation_away"],
-                    "payload": json.dumps(payload),
+                    "payload": payload,
                     "updated_at": now_ts,
                 })
                 detail_count += 1
@@ -521,7 +521,7 @@ def run_full(args) -> int:
                 "ft_away": proj["ft_away"],
                 "formation_home": proj["formation_home"],
                 "formation_away": proj["formation_away"],
-                "payload": json.dumps(payload),
+                "payload": payload,
                 "updated_at": now_ts,
             })
             projected_count += 1
@@ -544,7 +544,7 @@ def run_full(args) -> int:
             feature_rows.append({
                 "match_id": mid,
                 "feature_set": "scoreline_v1",
-                "payload": json.dumps({"top": [[i, j, round(p, 5)] for i, j, p in top]}),
+                "payload": {"top": [[i, j, round(p, 5)] for i, j, p in top]},
             })
         except Exception:
             pass
