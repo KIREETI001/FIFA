@@ -41,7 +41,7 @@ def test_fetch_upcoming_filters_pre_and_maps_names():
 
     fx = fetch_upcoming(KNOWN, days_ahead=2, today=date(2026, 6, 20), fetcher=fake_fetch)
     assert len(fx) == 1
-    assert fx[0] == {"date": "2026-06-20", "home": "United States", "away": "DR Congo"}
+    assert fx[0] == {"date": "2026-06-20", "kickoff": "2026-06-20T18:00Z", "home": "United States", "away": "DR Congo"}
 
 
 def test_fetch_upcoming_skips_failed_days():

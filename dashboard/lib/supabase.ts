@@ -22,6 +22,9 @@ export type Row = {
   actual_outcome: Outcome | null;
   correct: boolean | null;
   rps: number | null;
+  pred_updated_at: string | null; // when the prediction was last (re)computed
+  kickoff_utc: string | null;     // scheduled kickoff (upcoming matches)
+  match_updated_at: string | null; // when match data was last synced/extracted
 };
 
 export type Kpis = {
@@ -100,6 +103,9 @@ export async function getDashboardData(): Promise<Dashboard> {
       actual_outcome: actual,
       correct: actual ? predicted === actual : null,
       rps: actual ? rpsCalc(probs, actual) : null,
+      pred_updated_at: (pick.updated_at as string) ?? null,
+      kickoff_utc: (mm.kickoff_utc as string) ?? null,
+      match_updated_at: (mm.updated_at as string) ?? null,
     });
   }
 

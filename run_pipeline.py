@@ -20,7 +20,7 @@ import argparse
 import json
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from wc_oracle.data.sources import fetch_international_results
@@ -35,6 +35,8 @@ from wc_oracle.types import Prediction, Outcome
 
 FREEZE = date(2026, 6, 11)  # tournament kickoff; train strictly before this
 MODEL_VERSION = "frozen_blend_v1"
+# Played-match predictions are locked to a fixed timestamp (they never change).
+LOCK_TS = "2026-06-11T00:00:00+00:00"
 
 
 def _slug(s: str) -> str:
@@ -81,6 +83,7 @@ def predict_played(df, predictor) -> dict:
             "run_date": FREEZE.isoformat(),
             "p_home": round(pred.p_home, 4), "p_draw": round(pred.p_draw, 4),
             "p_away": round(pred.p_away, 4), "predicted_outcome": pred.argmax(),
+            "updated_at": LOCK_TS,  # locked: played-match predictions never change
         })
         results.append({
             "match_id": mid, "actual_outcome": actual,
@@ -122,6 +125,7 @@ def predict_upcoming(df, days_ahead: int = 10) -> dict:
         dc = DixonColesModel()
     predictor = HybridPredictor(elo, dc)
 
+    now_ts = datetime.now(timezone.utc).isoformat()  # this run's timestamp (varies each run)
     matches, predictions = [], []
     for fx in fixtures:
         d = date.fromisoformat(fx["date"])
@@ -131,14 +135,16 @@ def predict_upcoming(df, days_ahead: int = 10) -> dict:
         pred = predictor.predict(home, away, host_home=host_home)
         matches.append({
             "match_id": mid, "stage": "group", "match_date": fx["date"],
-            "home_team": home, "away_team": away, "status": "scheduled",
-            "home_goals": None, "away_goals": None, "neutral": not host_home,
+            "kickoff_utc": fx.get("kickoff"), "home_team": home, "away_team": away,
+            "status": "scheduled", "home_goals": None, "away_goals": None,
+            "neutral": not host_home,
         })
         predictions.append({
             "match_id": mid, "model_version": "live_blend_v1",
-            "run_date": as_of.isoformat(),
+            "run_date": fx["date"],  # stable key per match -> updates in place each run
             "p_home": round(pred.p_home, 4), "p_draw": round(pred.p_draw, 4),
             "p_away": round(pred.p_away, 4), "predicted_outcome": pred.argmax(),
+            "updated_at": now_ts,  # re-predicted every run, so this advances
         })
     return {"matches": matches, "predictions": predictions}
 

@@ -89,10 +89,11 @@ def fetch_upcoming(
                 continue
             if home not in known or away not in known:
                 continue  # skip placeholder/TBD knockout slots (e.g. "Group A 2nd Place")
-            md = (ev.get("date") or "")[:10]
+            full = ev.get("date") or ""  # full ISO kickoff timestamp
+            md = full[:10]
             key = (md, home, away)
             if key in seen:
                 continue
             seen.add(key)
-            out.append({"date": md, "home": home, "away": away})
+            out.append({"date": md, "kickoff": full, "home": home, "away": away})
     return out

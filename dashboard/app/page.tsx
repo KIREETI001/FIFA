@@ -6,6 +6,14 @@ export const dynamic = "force-dynamic";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const OUTCOME_LABEL: Record<string, string> = { H: "Home win", D: "Draw", A: "Away win" };
 
+function fmtUTC(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`;
+}
+
 function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
@@ -60,27 +68,37 @@ function MatchRow({ row }: { row: Row }) {
           <div className="mt-1.5 text-xs text-zinc-300">
             {OUTCOME_LABEL[row.predicted_outcome]} <span className="text-zinc-500">({pct(p ?? 0)})</span>
           </div>
+          <div className="mt-1 text-[10px] text-zinc-500">
+            {row.played ? "Predicted (locked) " : "Updated "}
+            {fmtUTC(row.pred_updated_at)}
+          </div>
         </div>
 
         {/* RIGHT — actual result */}
         <div className="border-l border-zinc-800 pl-4">
           <div className="mb-1.5 text-[10px] uppercase tracking-wider text-zinc-500">Actual result</div>
           {row.played && row.actual_outcome ? (
-            <div className="flex items-center gap-3">
-              <span className="rounded-lg bg-zinc-800 px-3 py-1 text-xl font-bold tabular-nums text-zinc-50">
-                {row.home_goals}<span className="mx-1 text-zinc-500">–</span>{row.away_goals}
-              </span>
-              <div className="text-xs">
-                <div className="text-zinc-300">{OUTCOME_LABEL[row.actual_outcome]}</div>
-                {row.correct ? (
-                  <span className="font-medium text-emerald-400">✓ correct</span>
-                ) : (
-                  <span className="font-medium text-rose-400">✗ missed</span>
-                )}
+            <>
+              <div className="flex items-center gap-3">
+                <span className="rounded-lg bg-zinc-800 px-3 py-1 text-xl font-bold tabular-nums text-zinc-50">
+                  {row.home_goals}<span className="mx-1 text-zinc-500">–</span>{row.away_goals}
+                </span>
+                <div className="text-xs">
+                  <div className="text-zinc-300">{OUTCOME_LABEL[row.actual_outcome]}</div>
+                  {row.correct ? (
+                    <span className="font-medium text-emerald-400">✓ correct</span>
+                  ) : (
+                    <span className="font-medium text-rose-400">✗ missed</span>
+                  )}
+                </div>
               </div>
-            </div>
+              <div className="mt-1 text-[10px] text-zinc-500">Data pulled {fmtUTC(row.match_updated_at)}</div>
+            </>
           ) : (
-            <div className="flex h-[44px] items-center text-sm text-zinc-500">⏳ awaiting result</div>
+            <>
+              <div className="flex h-[28px] items-center text-sm text-zinc-500">⏳ awaiting result</div>
+              <div className="mt-1 text-[10px] text-zinc-500">Kickoff {fmtUTC(row.kickoff_utc)}</div>
+            </>
           )}
         </div>
       </div>
