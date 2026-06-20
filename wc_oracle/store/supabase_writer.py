@@ -80,3 +80,27 @@ def write_all(client: Any, data: dict) -> dict:
         "predictions": len(preds),
         "results": written_results,
     }
+
+
+def upsert_match_detail(client: Any, rows: list[dict]) -> None:
+    """Upsert into wco_match_detail (PK: match_id)."""
+    if rows:
+        client.table("wco_match_detail").upsert(rows, on_conflict="match_id").execute()
+
+
+def upsert_sim_team(client: Any, rows: list[dict]) -> None:
+    """Upsert into wco_sim_team (PK: team, run_date)."""
+    if rows:
+        client.table("wco_sim_team").upsert(rows, on_conflict="team,run_date").execute()
+
+
+def upsert_elo_history(client: Any, rows: list[dict]) -> None:
+    """Upsert into wco_elo_history (PK: team, match_date)."""
+    if rows:
+        client.table("wco_elo_history").upsert(rows, on_conflict="team,match_date").execute()
+
+
+def upsert_features(client: Any, rows: list[dict]) -> None:
+    """Upsert into wco_features (PK: match_id, feature_set)."""
+    if rows:
+        client.table("wco_features").upsert(rows, on_conflict="match_id,feature_set").execute()

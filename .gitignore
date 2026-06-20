@@ -32,3 +32,8 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# data exports
+data/*.json
+data/*.log
+data/*.sql

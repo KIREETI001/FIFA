@@ -97,3 +97,159 @@ def fetch_upcoming(
             seen.add(key)
             out.append({"date": md, "kickoff": full, "home": home, "away": away})
     return out
+
+
+# ---------------------------------------------------------------------------
+# WC 2026 full team set (dataset spelling) — used by fetch_all_fixtures
+# ---------------------------------------------------------------------------
+WC2026_TEAMS = {
+    "United States", "Canada", "Mexico", "Argentina", "Brazil", "Ecuador",
+    "Uruguay", "Bolivia", "Colombia", "Venezuela", "Chile", "Peru", "Paraguay",
+    "Morocco", "Senegal", "Nigeria", "DR Congo", "Cameroon", "South Africa",
+    "Egypt", "Ghana", "Tunisia", "Ivory Coast", "Mali", "Germany", "Spain",
+    "France", "Portugal", "England", "Netherlands", "Belgium", "Italy",
+    "Switzerland", "Croatia", "Austria", "Serbia", "Denmark", "Norway",
+    "Hungary", "Slovakia", "Czech Republic", "Turkey", "Iran", "Saudi Arabia",
+    "Japan", "South Korea", "Australia", "New Zealand", "Panama",
+}
+
+_PLACEHOLDER_TOKENS = frozenset([
+    "winner", "runner", "place", "group", "best", "tbd", "loser", "3rd",
+])
+
+
+def _is_placeholder(name: str) -> bool:
+    """Return True if the name looks like a bracket slot rather than a real team."""
+    low = name.lower()
+    if "/" in low:
+        return True
+    return any(tok in low for tok in _PLACEHOLDER_TOKENS)
+
+
+_STAGE_MAP = [
+    ("round of 32", "R32"),
+    ("round of 16", "R16"),
+    ("quarter", "QF"),
+    ("semifinal", "SF"),
+    ("semi-final", "SF"),
+    ("semi final", "SF"),
+    ("final", "Final"),
+]
+
+
+def _infer_stage(date_str: str, comp: dict) -> str:
+    """Infer knockout stage from ESPN competition metadata or date."""
+    # Collect candidate text fields from ESPN
+    sources = [
+        comp.get("type", {}).get("text", ""),
+        comp.get("type", {}).get("description", ""),
+    ]
+    for n in comp.get("notes", []):
+        sources.append(n.get("headline", "") or "")
+        sources.append(n.get("text", "") or "")
+    for grp in comp.get("groups", []):
+        sources.append(grp.get("shortName", "") or "")
+        sources.append(grp.get("name", "") or "")
+
+    for src in sources:
+        low = src.lower()
+        for token, label in _STAGE_MAP:
+            if token in low:
+                return label
+
+    # Date-based fallback
+    if date_str <= "2026-06-26":
+        return "group"
+    return "knockout"
+
+
+def _extract_group_label(comp: dict) -> str:
+    """Try to extract a group label like 'Group A' from ESPN competition data."""
+    for grp in comp.get("groups", []):
+        val = grp.get("shortName") or grp.get("name") or ""
+        if val:
+            return str(val)
+    for n in comp.get("notes", []):
+        h = n.get("headline", "") or n.get("text", "") or ""
+        if "group" in h.lower():
+            return str(h)
+    return ""
+
+
+def fetch_all_fixtures(
+    today: "date | None" = None,
+    end: "date | None" = None,
+    fetcher: "Callable[[str], dict] | None" = None,
+    known_teams: "Iterable[str] | None" = None,
+) -> list[dict]:
+    """Fetch ALL WC2026 fixtures (every state: pre/in/post) from ESPN.
+
+    Sweeps from 2026-06-11 to `end` (default 2026-07-20), one ESPN scoreboard
+    request per day.  Returns a deduplicated list of event dicts with fields:
+
+        date, kickoff, home, away, home_raw, away_raw, status, stage,
+        is_placeholder, event_id, group_label
+    """
+    start = date(2026, 6, 11)
+    if end is None:
+        end = date(2026, 7, 20)
+    fetch = fetcher or _espn_fetch
+    known = set(known_teams) if known_teams is not None else WC2026_TEAMS
+
+    seen_ids: set[str] = set()
+    out: list[dict] = []
+
+    d = start
+    while d <= end:
+        date_str = d.strftime("%Y%m%d")
+        try:
+            data = fetch(date_str)
+        except Exception:
+            d += timedelta(days=1)
+            continue
+
+        for ev in data.get("events", []):
+            eid = str(ev.get("id", ""))
+            if not eid or eid in seen_ids:
+                continue
+            seen_ids.add(eid)
+
+            comp = (ev.get("competitions") or [{}])[0]
+            state = ev.get("status", {}).get("type", {}).get("state", "pre")
+            full_date = ev.get("date", "")
+            md = full_date[:10] if full_date else d.isoformat()
+
+            home_raw = away_raw = ""
+            home_mapped = away_mapped = ""
+            home_ph = away_ph = False
+
+            for c in comp.get("competitors", []):
+                raw = c.get("team", {}).get("displayName", "")
+                ph = _is_placeholder(raw)
+                mapped = raw if ph else map_team(raw, known)
+                if c.get("homeAway") == "home":
+                    home_raw, home_mapped, home_ph = raw, mapped, ph
+                elif c.get("homeAway") == "away":
+                    away_raw, away_mapped, away_ph = raw, mapped, ph
+
+            is_ph = home_ph or away_ph
+            stage = _infer_stage(md, comp)
+            group_label = _extract_group_label(comp)
+
+            out.append({
+                "date": md,
+                "kickoff": full_date,
+                "home": home_mapped,
+                "away": away_mapped,
+                "home_raw": home_raw,
+                "away_raw": away_raw,
+                "status": state,
+                "stage": stage,
+                "is_placeholder": is_ph,
+                "event_id": eid,
+                "group_label": group_label,
+            })
+
+        d += timedelta(days=1)
+
+    return out
