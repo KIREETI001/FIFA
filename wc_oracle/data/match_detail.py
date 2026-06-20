@@ -140,8 +140,9 @@ def _parse_ht_ft(header: dict) -> tuple[int | None, int | None, int | None, int 
             ls = c.get("linescores") or []
             if not ls:
                 continue
-            ht_val: int | None = int(ls[0].get("value", 0)) if ls else None
-            ft_val: int | None = sum(int(x.get("value", 0)) for x in ls) if ls else None
+            # ESPN linescores use "displayValue" (e.g. {"displayValue": "1"}); fall back to "value".
+            ht_val: int | None = _parse_int(ls[0].get("displayValue", ls[0].get("value", 0))) if ls else None
+            ft_val: int | None = sum(_parse_int(x.get("displayValue", x.get("value", 0))) for x in ls) if ls else None
             if side == "home":
                 ht_home = ht_val
                 ft_home = ft_val
@@ -176,14 +177,23 @@ def _parse_scorers(key_events: list, competitors: list) -> list[dict]:
         text = str(ev.get("text", "")).lower()
         if "goal" not in type_text and "goal" not in text:
             continue
-        athlete = ev.get("athlete") or {}
-        player = str(athlete.get("displayName", ""))
+        # ESPN puts the scorer (and assisters) in "participants" (or "athletesInvolved"); first = scorer.
+        involved = ev.get("participants") or ev.get("athletesInvolved") or []
+        player = ""
+        if involved:
+            a0 = involved[0] or {}
+            player = str(a0.get("displayName") or (a0.get("athlete") or {}).get("displayName") or "")
+        if not player:
+            athlete = ev.get("athlete") or {}
+            player = str(athlete.get("displayName", ""))
         clock = ev.get("clock") or {}
         clock_str = str(clock.get("displayValue", ""))
         minute_digits = re.sub(r"[^0-9]", "", clock_str)
         minute: int | None = int(minute_digits) if minute_digits else None
         team = ev.get("team") or {}
         side = _find_team_side(team, competitors)
+        if side is None and involved:
+            side = _find_team_side((involved[0] or {}).get("team") or {}, competitors)
         scorers.append({
             "team": side or "unknown",
             "player": player,
