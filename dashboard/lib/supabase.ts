@@ -14,7 +14,7 @@ export type Row = {
   away_team: string;
   home_goals: number | null;
   away_goals: number | null;
-  status: string;
+  played: boolean;
   p_home: number;
   p_draw: number;
   p_away: number;
@@ -32,74 +32,98 @@ export type Kpis = {
   baselineRps: number;
 };
 
-export type Bucket = { bucket: string; accuracy: number; n: number };
+export type ConfPoint = { date: string; confidence: number; accuracy: number | null; n: number };
 
-export type Dashboard = { rows: Row[]; kpis: Kpis; buckets: Bucket[] };
+export type Dashboard = { rows: Row[]; kpis: Kpis; series: ConfPoint[] };
 
-const BASELINE_RPS = 0.1883; // uniform 0.46/0.27/0.27 baseline
+const BASELINE_RPS = 0.1883;
+
+function outcomeFromGoals(h: number, a: number): Outcome {
+  return h > a ? "H" : h < a ? "A" : "D";
+}
+function oneHot(o: Outcome): [number, number, number] {
+  return o === "H" ? [1, 0, 0] : o === "D" ? [0, 1, 0] : [0, 0, 1];
+}
+function rpsCalc(p: [number, number, number], actual: Outcome): number {
+  const e = oneHot(actual);
+  let cp = 0, ce = 0, t = 0;
+  for (let i = 0; i < 2; i++) { cp += p[i]; ce += e[i]; t += (cp - ce) ** 2; }
+  return t / 2;
+}
+function brierCalc(p: [number, number, number], actual: Outcome): number {
+  const e = oneHot(actual);
+  return (p[0] - e[0]) ** 2 + (p[1] - e[1]) ** 2 + (p[2] - e[2]) ** 2;
+}
 
 export async function getDashboardData(): Promise<Dashboard> {
-  const [m, p, r] = await Promise.all([
+  const [m, p] = await Promise.all([
     supabase.from("wco_matches").select("*"),
     supabase.from("wco_predictions").select("*"),
-    supabase.from("wco_prediction_results").select("*"),
   ]);
 
   const matches = (m.data ?? []) as Record<string, unknown>[];
   const preds = (p.data ?? []) as Record<string, unknown>[];
-  const results = (r.data ?? []) as Record<string, unknown>[];
 
   const matchById = new Map(matches.map((x) => [x.match_id as string, x]));
-  const resByMatch = new Map(results.map((x) => [x.match_id as string, x]));
 
-  const rows: Row[] = preds
-    .map((pr) => {
-      const mm = matchById.get(pr.match_id as string) ?? {};
-      const rr = resByMatch.get(pr.match_id as string) ?? {};
-      return {
-        match_id: pr.match_id as string,
-        match_date: (mm.match_date as string) ?? "",
-        home_team: (mm.home_team as string) ?? "?",
-        away_team: (mm.away_team as string) ?? "?",
-        home_goals: (mm.home_goals as number) ?? null,
-        away_goals: (mm.away_goals as number) ?? null,
-        status: (mm.status as string) ?? "scheduled",
-        p_home: Number(pr.p_home),
-        p_draw: Number(pr.p_draw),
-        p_away: Number(pr.p_away),
-        predicted_outcome: pr.predicted_outcome as Outcome,
-        actual_outcome: (rr.actual_outcome as Outcome) ?? null,
-        correct: (rr.correct as boolean) ?? null,
-        rps: rr.rps != null ? Number(rr.rps) : null,
-      };
-    })
-    .sort((a, b) => (a.match_date < b.match_date ? 1 : -1));
+  // One row per match = the forecast we committed to (most recent run_date), kept
+  // visible next to the actual result. We do NOT drop/merge anything.
+  const predsByMatch = new Map<string, Record<string, unknown>[]>();
+  for (const pr of preds) {
+    const mid = pr.match_id as string;
+    (predsByMatch.get(mid) ?? predsByMatch.set(mid, []).get(mid)!).push(pr);
+  }
 
-  const scored = rows.filter((x) => x.correct != null);
+  const rows: Row[] = [];
+  for (const [mid, plist] of predsByMatch) {
+    const mm = matchById.get(mid);
+    if (!mm) continue;
+    const pick = [...plist].sort((a, b) => (String(a.run_date) < String(b.run_date) ? 1 : -1))[0];
+    const hg = mm.home_goals as number | null;
+    const ag = mm.away_goals as number | null;
+    const played = hg != null && ag != null;
+    const probs: [number, number, number] = [Number(pick.p_home), Number(pick.p_draw), Number(pick.p_away)];
+    const predicted = pick.predicted_outcome as Outcome;
+    const actual = played ? outcomeFromGoals(hg!, ag!) : null;
+    rows.push({
+      match_id: mid,
+      match_date: (mm.match_date as string) ?? "",
+      home_team: (mm.home_team as string) ?? "?",
+      away_team: (mm.away_team as string) ?? "?",
+      home_goals: hg,
+      away_goals: ag,
+      played,
+      p_home: probs[0],
+      p_draw: probs[1],
+      p_away: probs[2],
+      predicted_outcome: predicted,
+      actual_outcome: actual,
+      correct: actual ? predicted === actual : null,
+      rps: actual ? rpsCalc(probs, actual) : null,
+    });
+  }
+
+  const scored = rows.filter((x) => x.played && x.actual_outcome);
   const n = scored.length;
   const accuracy = n ? scored.filter((x) => x.correct).length / n : 0;
   const meanRps = n ? scored.reduce((s, x) => s + (x.rps ?? 0), 0) / n : 0;
-  const meanBrier = results.length
-    ? results.reduce((s, x) => s + Number((x.brier as number) ?? 0), 0) / results.length
+  const meanBrier = n
+    ? scored.reduce((s, x) => s + brierCalc([x.p_home, x.p_draw, x.p_away], x.actual_outcome!), 0) / n
     : 0;
 
-  const defs: { label: string; lo: number; hi: number }[] = [
-    { label: "<40%", lo: 0, hi: 0.4 },
-    { label: "40-55%", lo: 0.4, hi: 0.55 },
-    { label: "55-70%", lo: 0.55, hi: 0.7 },
-    { label: ">70%", lo: 0.7, hi: 1.01 },
-  ];
-  const buckets: Bucket[] = defs.map((d) => {
-    const inB = scored.filter((x) => {
-      const conf = Math.max(x.p_home, x.p_draw, x.p_away);
-      return conf >= d.lo && conf < d.hi;
+  const byDate = new Map<string, Row[]>();
+  for (const row of rows) {
+    if (!row.match_date) continue;
+    (byDate.get(row.match_date) ?? byDate.set(row.match_date, []).get(row.match_date)!).push(row);
+  }
+  const series: ConfPoint[] = [...byDate.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([date, rs]) => {
+      const conf = rs.reduce((s, x) => s + Math.max(x.p_home, x.p_draw, x.p_away), 0) / rs.length;
+      const fin = rs.filter((x) => x.correct != null);
+      const acc = fin.length ? fin.filter((x) => x.correct).length / fin.length : null;
+      return { date, confidence: conf, accuracy: acc, n: rs.length };
     });
-    return {
-      bucket: d.label,
-      n: inB.length,
-      accuracy: inB.length ? inB.filter((x) => x.correct).length / inB.length : 0,
-    };
-  });
 
-  return { rows, kpis: { n, accuracy, meanRps, meanBrier, baselineRps: BASELINE_RPS }, buckets };
+  return { rows, kpis: { n, accuracy, meanRps, meanBrier, baselineRps: BASELINE_RPS }, series };
 }

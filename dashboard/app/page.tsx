@@ -1,5 +1,5 @@
 import { getDashboardData, type Row } from "@/lib/supabase";
-import { ConfidenceChart } from "@/components/ConfidenceChart";
+import { ConfidenceTrend } from "@/components/ConfidenceChart";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ function ProbBar({ row }: { row: Row }) {
     { k: "A", w: row.p_away, c: "bg-sky-500" },
   ];
   return (
-    <div className="flex h-7 w-full overflow-hidden rounded-md text-[11px] font-medium text-white/90">
+    <div className="flex h-6 w-full overflow-hidden rounded-md text-[10px] font-medium text-white/90">
       {segs.map((s) => (
         <div
           key={s.k}
@@ -33,88 +33,81 @@ function ProbBar({ row }: { row: Row }) {
           style={{ width: `${Math.max(s.w * 100, 6)}%` }}
           title={`${OUTCOME_LABEL[s.k]}: ${pct(s.w)}`}
         >
-          {s.w > 0.12 ? pct(s.w) : ""}
+          {s.w > 0.14 ? pct(s.w) : ""}
         </div>
       ))}
     </div>
   );
 }
 
-function pickLabel(row: Row) {
+/** One match: our prediction (left) vs the actual result (right). */
+function MatchRow({ row }: { row: Row }) {
   const p = { H: row.p_home, D: row.p_draw, A: row.p_away }[row.predicted_outcome];
-  return `Our pick: ${OUTCOME_LABEL[row.predicted_outcome]} (${pct(p ?? 0)})`;
-}
-
-/** Finished match: prominent scoreline with the winner emphasized. */
-function FinishedCard({ row }: { row: Row }) {
-  const homeWon = (row.home_goals ?? 0) > (row.away_goals ?? 0);
-  const awayWon = (row.away_goals ?? 0) > (row.home_goals ?? 0);
   return (
     <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-      <div className="mb-3 flex items-center justify-between text-xs text-zinc-500">
-        <span>{row.match_date}</span>
-        {row.correct ? (
-          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-400">✓ hit</span>
-        ) : (
-          <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 font-medium text-rose-400">✗ miss</span>
-        )}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="truncate text-sm font-medium">
+          {row.home_team} <span className="text-zinc-500">vs</span> {row.away_team}
+        </div>
+        <span className="shrink-0 text-xs text-zinc-500">{row.match_date}</span>
       </div>
-      {/* Prominent scoreline */}
-      <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <div className={`text-right text-sm sm:text-base ${homeWon ? "font-bold text-zinc-50" : "text-zinc-400"}`}>
-          {row.home_team}
-        </div>
-        <div className="rounded-lg bg-zinc-800 px-4 py-1.5 text-2xl font-bold tabular-nums text-zinc-50">
-          {row.home_goals}<span className="mx-1 text-zinc-500">–</span>{row.away_goals}
-        </div>
-        <div className={`text-left text-sm sm:text-base ${awayWon ? "font-bold text-zinc-50" : "text-zinc-400"}`}>
-          {row.away_team}
-        </div>
-      </div>
-      <ProbBar row={row} />
-      <div className="mt-2 text-xs text-zinc-400">{pickLabel(row)}</div>
-    </div>
-  );
-}
 
-/** Upcoming match: no score yet, our prediction front and center. */
-function UpcomingCard({ row }: { row: Row }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-baseline gap-2 font-medium">
-          <span>{row.home_team}</span>
-          <span className="text-zinc-500">vs</span>
-          <span>{row.away_team}</span>
+      <div className="grid grid-cols-2 gap-4">
+        {/* LEFT — prediction */}
+        <div>
+          <div className="mb-1.5 text-[10px] uppercase tracking-wider text-zinc-500">Prediction</div>
+          <ProbBar row={row} />
+          <div className="mt-1.5 text-xs text-zinc-300">
+            {OUTCOME_LABEL[row.predicted_outcome]} <span className="text-zinc-500">({pct(p ?? 0)})</span>
+          </div>
         </div>
-        <span className="text-xs text-zinc-500">{row.match_date}</span>
+
+        {/* RIGHT — actual result */}
+        <div className="border-l border-zinc-800 pl-4">
+          <div className="mb-1.5 text-[10px] uppercase tracking-wider text-zinc-500">Actual result</div>
+          {row.played && row.actual_outcome ? (
+            <div className="flex items-center gap-3">
+              <span className="rounded-lg bg-zinc-800 px-3 py-1 text-xl font-bold tabular-nums text-zinc-50">
+                {row.home_goals}<span className="mx-1 text-zinc-500">–</span>{row.away_goals}
+              </span>
+              <div className="text-xs">
+                <div className="text-zinc-300">{OUTCOME_LABEL[row.actual_outcome]}</div>
+                {row.correct ? (
+                  <span className="font-medium text-emerald-400">✓ correct</span>
+                ) : (
+                  <span className="font-medium text-rose-400">✗ missed</span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-[44px] items-center text-sm text-zinc-500">⏳ awaiting result</div>
+          )}
+        </div>
       </div>
-      <ProbBar row={row} />
-      <div className="mt-2 text-xs text-zinc-400">{pickLabel(row)}</div>
     </div>
   );
 }
 
 export default async function Home() {
-  const { rows, kpis, buckets } = await getDashboardData();
+  const { rows, kpis, series } = await getDashboardData();
   const beatsBaseline = kpis.meanRps < kpis.baselineRps;
-  const finished = rows.filter((r) => r.status === "finished");
-  const upcoming = rows
-    .filter((r) => r.status !== "finished")
-    .sort((a, b) => (a.match_date < b.match_date ? -1 : 1)); // soonest first
+  // Upcoming (soonest first) on top, then played results (newest first).
+  const upcoming = rows.filter((r) => !r.played).sort((a, b) => (a.match_date < b.match_date ? -1 : 1));
+  const played = rows.filter((r) => r.played).sort((a, b) => (a.match_date < b.match_date ? 1 : -1));
+  const ordered = [...upcoming, ...played];
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="mx-auto max-w-5xl px-5 py-10">
+      <div className="mx-auto max-w-3xl px-5 py-10">
         <header className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">🏆 World Cup Oracle</h1>
-          <p className="mt-2 max-w-2xl text-zinc-400">
+          <p className="mt-2 text-zinc-400">
             A hybrid match-prediction engine (Elo + Dixon-Coles goals model) for the 2026 FIFA World
-            Cup. The math owns the probability; calibrated, transparent, judged honestly against every result.
+            Cup. Each match shows our pre-kickoff prediction next to the actual result.
           </p>
         </header>
 
-        <section className="mb-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <section className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Kpi label="Matches scored" value={String(kpis.n)} sub="played so far" />
           <Kpi label="Pick accuracy" value={pct(kpis.accuracy)} sub="right outcome" />
           <Kpi
@@ -125,41 +118,36 @@ export default async function Home() {
           <Kpi label="Brier score" value={kpis.meanBrier.toFixed(3)} sub="lower is better" />
         </section>
 
-        {upcoming.length > 0 && (
-          <section className="mb-10">
-            <h2 className="mb-4 text-lg font-semibold">🔮 Upcoming predictions ({upcoming.length})</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {upcoming.map((row) => (
-                <UpcomingCard key={row.match_id} row={row} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="mb-10 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-          <h2 className="mb-1 text-lg font-semibold">Accuracy by model confidence</h2>
+        <section className="mb-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+          <h2 className="mb-1 text-lg font-semibold">Model confidence over time</h2>
           <p className="mb-4 text-sm text-zinc-400">
-            How often the engine is right, grouped by how confident its top pick was.
+            Green = how confident the engine&apos;s top pick was, averaged per matchday. Blue (dashed) =
+            how often it was actually right that day. Green above blue = over-confident; below =
+            under-confident. Both extend as each matchday is played.
           </p>
-          <ConfidenceChart data={buckets} />
+          <ConfidenceTrend data={series} />
         </section>
 
-        <section className="mb-10">
-          <h2 className="mb-4 text-lg font-semibold">📊 Track record — played matches ({finished.length})</h2>
+        <section>
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="text-lg font-semibold">Prediction vs. actual result</h2>
+            <span className="text-xs text-zinc-500">{played.length} played · {upcoming.length} upcoming</span>
+          </div>
           <div className="space-y-3">
-            {finished.map((row) => (
-              <FinishedCard key={row.match_id} row={row} />
+            {ordered.map((row) => (
+              <MatchRow key={row.match_id} row={row} />
             ))}
           </div>
         </section>
 
-        <footer className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 text-sm text-zinc-400">
+        <footer className="mt-10 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 text-sm text-zinc-400">
           <p>
-            <span className="font-medium text-zinc-300">How to read this:</span> ~50–55% accuracy is
-            world-class for soccer (the bookmakers live there too). We judge the engine mainly on{" "}
-            <span className="text-zinc-200">RPS</span> — the quality of its probabilities — not just
-            win/lose. Upcoming predictions use a model trained on all data to date; the track record
-            uses a model frozen before kickoff (no hindsight). Small sample early on — read with caution.
+            <span className="font-medium text-zinc-300">How to read this:</span> the left of each row is
+            our prediction; the right is what actually happened (it shows{" "}
+            <span className="text-zinc-200">⏳ awaiting result</span> until the match is played, then
+            fills in with the score and ✓/✗ when the daily update runs). ~50–55% accuracy is world-class
+            for soccer; we judge mainly on <span className="text-zinc-200">RPS</span> (probability
+            quality), not just win/lose. Small sample early on — read with caution.
           </p>
         </footer>
       </div>
