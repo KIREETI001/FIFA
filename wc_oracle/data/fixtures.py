@@ -245,9 +245,10 @@ def fetch_all_fixtures(
             stage = _infer_stage(md, comp)
             group_label = _extract_group_label(comp)
 
-            # Only attach goals for completed matches (state == "post")
-            hg = home_goals_val if state == "post" else None
-            ag = away_goals_val if state == "post" else None
+            # Attach goals for in-progress and completed matches (live scores);
+            # "pre" matches report score "0" as a placeholder, not a real goal.
+            hg = home_goals_val if state in ("in", "post") else None
+            ag = away_goals_val if state in ("in", "post") else None
 
             out.append({
                 "date": md,

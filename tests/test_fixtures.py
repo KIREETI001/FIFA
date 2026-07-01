@@ -153,6 +153,29 @@ def test_fetch_all_fixtures_stage_inference():
     assert by_id["302"]["stage"] == "R32"
 
 
+def test_fetch_all_fixtures_live_score_captured():
+    """In-progress ('in' state) matches should carry the live ESPN score, not None."""
+    def fake_fetch(date_str):
+        if date_str == "20260701":
+            return {"events": [{
+                "id": "760495",
+                "date": "2026-07-01T16:00Z",
+                "status": {"type": {"state": "in"}},
+                "competitions": [{"competitors": [
+                    {"homeAway": "home", "team": {"displayName": "England"}, "score": "0"},
+                    {"homeAway": "away", "team": {"displayName": "Congo DR"}, "score": "1"},
+                ]}],
+            }]}
+        return {"events": []}
+
+    result = fetch_all_fixtures(end=date(2026, 7, 1), fetcher=fake_fetch)
+    assert len(result) == 1
+    fx = result[0]
+    assert fx["status"] == "in"
+    assert fx["home_goals"] == 0
+    assert fx["away_goals"] == 1
+
+
 def test_fetch_all_fixtures_dedup():
     """Same event_id returned on two consecutive days appears only once."""
     def fake_fetch(date_str):
